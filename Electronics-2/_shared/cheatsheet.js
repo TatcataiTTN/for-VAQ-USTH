@@ -17,7 +17,20 @@
     for (var k = 1; k >= 0.55; k -= 0.025) { s.style.setProperty('--fk', k.toFixed(3)); if (fitFont(s)) { s.setAttribute('data-fk', k.toFixed(2)); return; } }
     s.setAttribute('data-overflow', '1');
   }
-  function fitAll() { sheets.forEach(fit); }
+  /* free space left in a tile (rows share the height of their tallest tile): let the figures grow into it, never wider than the tile */
+  function grow(s) {
+    [].forEach.call(s.querySelectorAll('.tile'), function (t) {
+      var svgs = [].slice.call(t.querySelectorAll('.fg svg')); if (!svgs.length) return;
+      var fg = t.querySelector('.fg'), free = function () { return t.clientHeight - t.scrollHeight; };
+      for (var i = 0; i < 40 && free() > 3; i++) {
+        var done = true;
+        svgs.forEach(function (v) { var w = v.getBoundingClientRect().width, max = t.clientWidth - 8; if (w < max - 1) { v.style.width = Math.min(max, w * 1.04) + 'px'; done = false; } });
+        if (done || t.scrollHeight > t.clientHeight + 0.5) { if (t.scrollHeight > t.clientHeight + 0.5) svgs.forEach(function (v) { v.style.width = (v.getBoundingClientRect().width / 1.04) + 'px'; }); break; }
+      }
+    });
+  }
+  [].forEach.call(root.querySelectorAll('.fg svg'), function (v) { v.setAttribute('data-w', v.style.width); });
+  function fitAll() { sheets.forEach(function (s) { [].forEach.call(s.querySelectorAll('.fg svg'), function (v) { v.style.width = v.getAttribute('data-w'); }); fit(s); grow(s); }); }
   function scale() { var avail = (root.parentNode.clientWidth || W) - 4; root.style.setProperty('--k', Math.min(1, avail / W)); }
   [].forEach.call(document.querySelectorAll('[data-print]'), function (b) {
     b.addEventListener('click', function () { var w = b.getAttribute('data-print'); fitAll(); if (w !== 'all') document.body.setAttribute('data-only', w); window.print(); setTimeout(function () { document.body.removeAttribute('data-only'); }, 1500); });

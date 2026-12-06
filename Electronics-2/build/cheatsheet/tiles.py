@@ -90,6 +90,9 @@ TILES = [
    F('error = θ_desired - θ_actual', 'V_out = V_S1 - V_S2', 'V_S1 ∝ sin θ ,  V_S2 ∝ cos θ', 'V_err ∝ sin(Δθ) ≈ Δθ', 'V_Smax = 115/2.2 ≈ 52', 'V_avg = duty*V_high'),
    tip=('Servo kín quay đến khi sai số = 0. LVDT: biên độ ∝ độ dịch, pha cho chiều. Synchro: ba điện áp stato lệch 120°, đảo S₁–S₃ đảo chiều. PWM: V trung bình = duty × V_cao.', 'A closed servo turns until the error is 0. LVDT: amplitude ∝ displacement, phase gives direction. Synchro: three stator voltages 120° apart, swapping S₁–S₃ reverses direction. PWM: mean V = duty × V_high.'),
    extra=figs.fig_synchro),
+ T(2, 'consts', 3, '≈', ('Hằng số nhớ nhanh', 'Constants worth remembering'), None,
+   F('1/sqrt(2) ≈ 0.707', 'sqrt(2) ≈ 1.414', '1/(2*pi) ≈ 0.159', 'ln(2) ≈ 0.693', 'ln(3) ≈ 1.1', '1/ln(2) ≈ 1.44', 'pi/4 ≈ 0.785'),
+   tip=('0,707 = −3 dB (biên độ ×0,707); 1,414 = DF Butterworth hai cực; 0,159 → f_c = 0,159/(R·C). 555: ln2 = 0,693 cho t_H, t_L; ln3 ≈ 1,1 cho t_W và t₁; 1/ln2 = 1,44 cho f. π/4: hiệu suất lớp B.', '0.707 = −3 dB (amplitude ×0.707); 1.414 = two-pole Butterworth DF; 0.159 → f_c = 0.159/(R·C). 555: ln2 = 0.693 for t_H, t_L; ln3 ≈ 1.1 for t_W and t₁; 1/ln2 = 1.44 for f. π/4: class-B efficiency.')),
  T(2, 'logic', 3, 'm01', ('Logic và flip-flop', 'Logic and flip-flops'), None,
    F('¬(A·B) = Ā + B̄ ,  ¬(A+B) = Ā·B̄', 'S = A⊕B⊕C_in ,  C_out = A·B + C_in·(A⊕B)', 'N = Σ b_i*2^i'),
    extra=lambda lang: logic_table() + jk_table(lang == 'vi'),
@@ -99,10 +102,29 @@ TILES = [
    tip=('CMOS hỏng từ 250 V, EPROM từ 100 V; dây đeo cổ tay nối đất qua 1 MΩ. R vệt đồng ∝ chiều dài / tiết diện.', 'CMOS fails from 250 V, EPROM from 100 V; a wrist strap is grounded through 1 MΩ. Trace R ∝ length / cross-section.')),
 ]
 
-# figure width as a fraction of the tile width at figure-scale 1 (the page script lowers it only if the sheet does not fit), rows spanned, order on the sheet
-FW = dict(basic=.74, sum=1.0, diff=1.0, integ=.70, ia=1.0, tia=.72, limits=1.0, cmp=.78, filters=.62, sk=.62, osc=.62, t555=.55, reg=.96, adc=1.0, cmos=1.0, classes=1.0, servo=[1.0, .55])
-ROWS = dict()
-ORDER = ['basic', 'sum', 'diff', 'limits', 'integ', 'ia', 'tia', 'cmp', 'filters', 'sk', 'osc', 't555', 'reg', 'servo', 'adc', 'cmos', 'classes', 'logic', 'pcb']
+# more ideas: formulas of the verified database that fit in the free room of a tile
+EXTRA = {
+ 'basic': ['A_v = 10^(dB/20)', 'Z_{in(I)} = R_i'],
+ 'limits': ['f_T = A_{ol(mid)}*f_{c(ol)}', 'A_ol(f) = A_{ol(mid)}/sqrt(1 + (f/f_c)^2)', 'θ = -atan(f/f_c)', 'Δt = ΔV/SR', 'I_BIAS = (I_1 + I_2)/2', 'I_OS = abs(I_1 - I_2)'],
+ 'cmp': ['V_LTP = -R_2/(R_1 + R_2)*V_max', '|V_out| = V_Z + 0.7'],
+ 'ia': ['G = 1 + 50.5e3/R_G'],
+ 'sk': ['A_cl = 1 + R_1/R_2'],
+ 'filters': ['n_tot = n_1 + n_2 + …'],
+ 'osc': ['B = 1/3', 'C_T = C_1*C_2/(C_1 + C_2)', 'L_T = L_1 + L_2'],
+ 'reg': ['R_ext = 0.7/I_{REG(max)}', 'P_{R4} = I_{L(max)}^2*R_4'],
+ 'cmos': ['PDP = P*τ_p'],
+ 'classes': ['A_cl = A/(1 + A*B) → 1/B'],
+ 'logic': ['D: Q⁺ = D ;  T: Q⁺ = T⊕Q', 'BCD: 0000 … 1001 = 0 … 9', 'JK: Q⁺ = J·Q̄ + K̄·Q'],
+}
 for _t in TILES:
-    _t['fw'] = FW.get(_t['id'], .8); _t['rows'] = ROWS.get(_t['id'], 1)
+    _have = set(_t['fx'])
+    _t['fx'] += F(*[x for x in EXTRA.get(_t['id'], []) if x not in _have])
+
+# figure width as a fraction of the tile width at figure-scale 1 (the page script lowers it only if the sheet does not fit), rows spanned, order on the sheet
+FW = dict(basic=.74, sum=1.0, diff=1.0, integ=.70, ia=1.0, tia=.72, limits=1.0, cmp=.78, filters=1.0, sk=.62, osc=.62, t555=1.0, reg=.96, adc=1.0, cmos=1.0, classes=1.0, servo=[1.0, .55], consts=1.0, logic=1.0, pcb=1.0)
+ROWS = dict(logic=2)
+ORDER = ['basic', 'sum', 'diff', 'limits', 'integ', 'ia', 'tia', 'cmp', 'filters', 'sk', 'osc', 't555', 'reg', 'servo', 'adc', 'cmos', 'classes', 'logic', 'pcb', 'consts']
+SIDE = {'filters', 't555'}
+for _t in TILES:
+    _t['fw'] = FW.get(_t['id'], .8); _t['rows'] = ROWS.get(_t['id'], 1); _t['side'] = _t['id'] in SIDE
 TILES.sort(key=lambda t: (t['page'], ORDER.index(t['id'])))

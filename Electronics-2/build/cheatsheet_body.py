@@ -29,8 +29,10 @@ def tile_html(t, lang, tx):
     tip = f'<p class="tp"><b>{tx["tip"]}</b> {render.to_html(t["tip"][i])}</p>' if t['tip'] else ''
     trap = f'<p class="tr"><b>{tx["trap"]}</b> {render.to_html(t["trap"][i])}</p>' if t['trap'] else ''
     mod = f'<span class="cs-mod">{t["mod"]}</span>'
-    return (f'<article class="tile w{t["span"]}{" r2" if t["rows"] == 2 else ""}" data-tile="{t["id"]}"><h3>{mod}{html.escape(t["title"][i], quote=False)}</h3>{figs_html}{extra}'
-            f'<div class="fxs">{fx}</div>{tip}{trap}</article>')
+    cls = f'tile w{t["span"]}' + (' r2' if t['rows'] == 2 else '') + (' side' if t['side'] else '')
+    inner = f'<div class="fxs">{fx}</div>{tip}{trap}'
+    if t['side']: inner = f'<div class="tx">{inner}</div>'
+    return f'<article class="{cls}" data-tile="{t["id"]}"><h3>{mod}{html.escape(t["title"][i], quote=False)}</h3>{figs_html}{extra}{inner}</article>'
 def items_note(src):
     r = tiles.DB.get(src); return r['n'][0] if r and r['n'] else ''
 def body(lang):
@@ -39,11 +41,9 @@ def body(lang):
            + ''.join(f'<button class="btn alt" type="button" data-print="{p}">{tx["print_one"]} {p}</button>' for p in (1, 2)) + '</div>')
     sheets = ''
     for p in (1, 2):
-        ttl, sub = tiles.PAGES[p][lang]
         grid = ''.join(tile_html(t, lang, tx) for t in tiles.TILES if t['page'] == p)
         sheets += (f'<div class="sheet-wrap" data-sheet="{p}"><section class="sheet" id="cs-{p}" style="--accent:{ACCENT[p]};--tint:{TINT[p]}">'
-                   f'<header class="cs-head"><div><span class="cs-no">{tx["sheet"]} {p}/2</span> <b>{html.escape(ttl, quote=False)}</b><span class="cs-sub">{html.escape(sub, quote=False)}</span></div><span class="cs-brand">{tx["brand"]}</span></header>'
-                   f'<div class="cs-body">{grid}</div><footer class="cs-foot"><span>{tx["foot"]}</span><span>{tx["sheet"]} {p}/2</span></footer></section></div>')
+                   f'<div class="cs-body">{grid}</div></section></div>')
     nform = len({s for t in tiles.TILES for s in t['fx']})
     how = {'vi': (f'<p>Đề cương không nêu hình thức thi, nên “quan trọng” ở đây là cách xếp của site, không phải của giảng viên: mặt 1 gồm các mạch op-amp (m02, m03, m05), nơi có nhiều bài tính nhất trong sách và trong vở ghi của lớp; mặt 2 là các chương còn lại.</p>'
                    f'<p>Cách kiểm: <code>python3 -I build/verify/verify_cheatsheet.py</code>. {nform} công thức in trên hai mặt đều lấy từ một cơ sở công thức; mỗi dòng của cơ sở được <b>tính trực tiếp</b> tại một điểm thử rồi so với một cách tính khác (giải nút mạch op-amp có độ lợi hữu hạn, mô phỏng theo thời gian, hàm truyền phức, tìm nghiệm số, bảng chân trị), rồi phép thử bị thử lại với giá trị sai và phải thất bại. Hình vẽ bằng các hàm truyền thật nhưng chỉ là minh hoạ.</p>'
