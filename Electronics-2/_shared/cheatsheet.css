@@ -1,0 +1,41 @@
+/* Formula cheat sheet: TWO A4 sides (210 x 297 mm) of tiles, always dark ink on white whatever the site theme.  Loaded only by cheatsheet/index.html
+   (it sets @page, which must not leak into other print pages).  The type size of each side is chosen by _shared/cheatsheet.js. */
+.cs-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:.8em 0}
+.cs-root{--k:1;display:grid;gap:22px;justify-items:center;margin:10px 0 22px}
+.sheet-wrap{width:calc(210mm * var(--k));height:calc(297mm * var(--k));position:relative;flex:none}
+.sheet{position:absolute;left:0;top:0;width:210mm;height:297mm;transform:scale(var(--k));transform-origin:0 0;background:#fff;color:#111;box-shadow:0 2px 16px rgba(0,0,0,.3);
+  padding:7mm 7mm 4mm;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:var(--fs,8.2pt);line-height:1.25}
+.cs-head{display:flex;justify-content:space-between;align-items:baseline;gap:4mm;border-bottom:.7mm solid var(--accent);padding-bottom:1.2mm;margin-bottom:2mm}
+.cs-head b{font-size:14pt;color:#111}
+.cs-no{background:var(--accent);color:#fff;font-weight:800;padding:.5mm 2.2mm;border-radius:1mm;font-size:9pt;letter-spacing:.3px;margin-right:2mm}
+.cs-sub{margin-left:3mm;font-size:8pt;color:#555}
+.cs-brand{font-size:7.5pt;color:#666;white-space:nowrap}
+.cs-body{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-flow:row;gap:2mm 2.6mm;align-content:start;overflow:hidden}
+.tile{border:.25mm solid #cfd3dc;border-top:1.2mm solid var(--accent);border-radius:1.6mm;padding:1.2mm 2mm 1.4mm;background:#fff;break-inside:avoid;min-width:0}
+.tile.w6{grid-column:1 / span 6}.tile.w3{grid-column:span 3}.tile.w2{grid-column:span 2}.tile.r2{grid-row:span 2}
+.tile h3{font-size:1.08em;line-height:1.2;margin:0 0 .6mm;color:#111;font-weight:800;border:0;padding:0;display:flex;align-items:baseline;gap:1.4mm}
+.cs-mod{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.74em;color:#fff;background:var(--accent);border-radius:.8mm;padding:0 1.2mm;font-weight:700}
+.fg{margin:.3mm 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:1mm 3mm}
+.fg svg{display:block;height:auto;max-width:100%}
+.tile.r2{display:flex;flex-direction:column}.tile.r2 .fg{flex:1;align-items:center}
+.fxs{display:flex;flex-wrap:wrap;gap:.8mm 1.6mm;margin:.6mm 0}
+.fx{font-family:"Cambria","STIX Two Text","Times New Roman",Georgia,serif;font-weight:600;font-size:1.04em;background:var(--tint);border-radius:.9mm;padding:.2mm 1.5mm;overflow-wrap:anywhere}
+.tp,.tr{margin:.5mm 0 0;font-size:.86em;line-height:1.22;color:#222}
+.tp b{color:var(--accent)} .tr b{color:#b86e00}
+.tr{background:#fff6d8;border-radius:.8mm;padding:.2mm 1.2mm}
+.lt-wrap{display:flex;gap:2mm;justify-content:center;flex-wrap:wrap;margin:.4mm 0}
+table.lt{border-collapse:collapse;font-size:.82em}table.lt th,table.lt td{border:.2mm solid #bbb;padding:0 1.2mm;text-align:center}table.lt th{background:var(--tint)}
+.cs-foot{display:flex;justify-content:space-between;gap:4mm;font-size:6.2pt;color:#666;border-top:.2mm solid #bbb;padding-top:.8mm;margin-top:1.2mm}
+.sheet sub,.sheet sup{font-size:.72em;line-height:0}
+.sheet svg text{font-family:"Cambria","STIX Two Text","Times New Roman",Georgia,serif}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important}
+  .cs-root{display:block;margin:0;gap:0}
+  .sheet-wrap{width:210mm;height:296.6mm;margin:0;overflow:hidden;break-after:page;page-break-after:always}
+  .sheet-wrap:last-child{break-after:auto;page-break-after:auto}
+  .sheet{position:relative;transform:none!important;box-shadow:none;height:296.6mm}
+  body[data-only] .sheet-wrap{display:none}
+  body[data-only="1"] .sheet-wrap[data-sheet="1"],body[data-only="2"] .sheet-wrap[data-sheet="2"]{display:block;break-after:auto;page-break-after:auto}
+}

@@ -100,6 +100,14 @@ Câu hỏi “đã đủ các câu tính toán chưa” được trả lời b�
 - Circuit-Action Floyd ở m04 đã có (Hình 6–34, 7–5, 7–18, 7–19, 7–24); riêng Ch.7 Câu 9 bị loại vì mơ hồ (xem `m04_notes.json`).
 - EASA OCR không đạt 100 %: trang câu hỏi EASA đã đối chiếu bằng script; các trang khác xem `pdf_ocr_fixed/REPORT.md`.
 
+## Tóm tắt công thức: 2 mặt A4 có hình (`cheatsheet/`, `build/cheatsheet/`, `build/cheatsheet_body.py`, `_shared/cheatsheet.{css,js}`)
+- **Trang** `vi|en/cheatsheet/index.html`: đúng **hai mặt A4**. Mặt 1 “Phải thuộc” = mạch op-amp (m02, m03, m05: nhiều bài tính nhất trong sách và trong vở ghi của lớp); mặt 2 “Cần biết thêm” = lọc, dao động, 555, ổn áp, ADC/DAC, CMOS, lớp khuếch đại, servo, logic, PCB/ESD. Mỗi ô (tile) có hình (sơ đồ mạch, đồ thị Schmitt/Bode/lọc/555/ADC/CMOS/lớp, khối servo), vài công thức chính và một mẹo hoặc bẫy; không còn liệt kê từng dòng. In: nút “In 2 mặt A4” (PDF đúng 2 trang; `@page` chỉ nằm trong `cheatsheet.css`, không rò sang các trang in khác).
+- **Công thức in ra đều đã kiểm**: `build/cheatsheet/items.py` là cơ sở công thức (140 dòng); mỗi dòng được tính trực tiếp tại một điểm thử rồi so với một cách tính độc lập trong `refs.py` (giải nút mạch op-amp độ lợi hữu hạn, mô phỏng theo thời gian, hàm truyền phức, tìm nghiệm số, bảng chân trị), phép thử bị thử lại với giá trị sai và phải thất bại. `tiles.py` chỉ nhận công thức có trong cơ sở (`F(...)` báo lỗi nếu không có). Chạy: `python3 -I build/verify/verify_cheatsheet.py` (phải in `FAILS: none`); phép thử lỗi cố ý: 6/6 bị bắt. Hình vẽ bằng hàm truyền thật nhưng chỉ là minh hoạ (`figs.py`, `svgkit.py`).
+- **Nguồn nội dung mới**: 53 ảnh vở ghi tay và bảng phấn của lớp (thư mục `USTH AE Electronics 2/`, đọc bằng 16 agent, đối chiếu với `items.py`) bổ sung: vi sai, cộng không đảo, đo lường toàn mạch, TIA chữ T, tích phân tổng quát và phasor, lọc chủ động bậc 1, comparator hữu hạn, Schmitt không đảo, comparator có V_ref, nạp tụ RC, t₁ = R_f·C·ln3. Không đưa vào: điện trở vào/ra kiểu Miller (ảnh chép dở), ví dụ Schmitt có V_ref (đề, chưa có lời giải), và các số của Ex2 trên bảng (dòng giới hạn tự mâu thuẫn: theo ±15 V thì −9…6 V; bảng ghi −8…7 V).
+- **Bố cục**: lưới 6 cột (`w6/w3/w2`); `_shared/cheatsheet.js` chọn cỡ chữ lớn nhất còn vừa mặt giấy (≥ 6,6 pt), nếu chưa vừa thì co hình đều (`--fk`, tối thiểu 0,55). Chỉnh bố cục: `tiles.py` (thứ tự `ORDER`, bề rộng `FW`, số cột mỗi ô).
+- Kiểm thử trình duyệt: `python3 tests/cheatsheet_test.py` (mặc định mở bằng `file://`, hoặc đưa URL của `http.server`): 2 mặt, không tràn, PDF 2 trang, in một mặt, không lỗi console, ≥ 14 hình.
+- Giới hạn: hình trong ô khá nhỏ khi in (nhãn khoảng 5–6 pt); nhãn R₁/R₂ của các mạch Schmitt khác nhau giữa Floyd và vở ghi của lớp nên ô ghi rõ “vẽ mạch rồi viết V₊”.
+
 ## Quy trình
 1. `python3 build/assemble.py && python3 build/build_site.py` (thêm `ONLY=mNN` để dựng một module).
 2. Kiểm chứng: `python3 build/verify/verify_mNN.py` (phải in `FAILS: none`).

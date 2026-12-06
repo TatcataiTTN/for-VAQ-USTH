@@ -7,9 +7,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DRIVE = 'https://drive.google.com/drive/folders/1Gd37QKLz37eMqwB9KT79aqZKefgr8_q4'
 NAV = {
     'vi': [('Trang chủ', 'index.html'), ('Lộ trình', 'index.html#modules'), ('Luyện tập', 'practice/index.html'),
-           ('Luyện đề', 'exam/index.html'), ('Viết tay', 'written/index.html'), ('Phân tích đề', 'analyse/index.html'), ('Khái niệm', 'concepts/index.html'), ('Phòng thí nghiệm', 'lab/index.html'), ('Bài tập có số', 'exercises/index.html'), ('Bản đồ sách', 'books/index.html'), ('Nguồn & đối chiếu', 'sources/index.html')],
+           ('Luyện đề', 'exam/index.html'), ('Viết tay', 'written/index.html'), ('Phân tích đề', 'analyse/index.html'), ('Khái niệm', 'concepts/index.html'), ('Tóm tắt công thức', 'cheatsheet/index.html'), ('Phòng thí nghiệm', 'lab/index.html'), ('Bài tập có số', 'exercises/index.html'), ('Bản đồ sách', 'books/index.html'), ('Nguồn & đối chiếu', 'sources/index.html')],
     'en': [('Home', 'index.html'), ('Modules', 'index.html#modules'), ('Practice', 'practice/index.html'),
-           ('Mock tests', 'exam/index.html'), ('Written', 'written/index.html'), ('Analyser', 'analyse/index.html'), ('Concepts', 'concepts/index.html'), ('Lab', 'lab/index.html'), ('Exercises', 'exercises/index.html'), ('Book map', 'books/index.html'), ('Sources & mapping', 'sources/index.html')],
+           ('Mock tests', 'exam/index.html'), ('Written', 'written/index.html'), ('Analyser', 'analyse/index.html'), ('Concepts', 'concepts/index.html'), ('Cheat sheet', 'cheatsheet/index.html'), ('Lab', 'lab/index.html'), ('Exercises', 'exercises/index.html'), ('Book map', 'books/index.html'), ('Sources & mapping', 'sources/index.html')],
 }
 FOOT = {
     'vi': 'Tài liệu tự học không chính thức cho học phần AE2.025 Điện tử học 2 (USTH), bám đề cương chính thức và ba nguồn tham khảo của học phần. '
@@ -20,7 +20,7 @@ FOOT = {
           'Original content belongs to its authors and publishers.',
 }
 
-def page(title, body, lang, relpath, desc='', scripts=()):
+def page(title, body, lang, relpath, desc='', scripts=(), css=()):
     """relpath: path of this page inside the language tree, e.g. 'modules/02-op-amp/index.html'."""
     depth = relpath.count('/') + 1          # +1 for the vi/ or en/ folder
     r = '../' * depth
@@ -34,12 +34,13 @@ def page(title, body, lang, relpath, desc='', scripts=()):
           '<button data-set-font="14px">Small text</button><button data-set-font="16px">Medium text</button><button data-set-font="19px">Large text</button>')
     srcs = ''.join(f'<li><a href="https://drive.google.com/file/d/{b["drive"]}/view" target="_blank" rel="noopener">{esc(b["full"])}</a></li>' for b in BOOKS.values())
     sc = ''.join(f'<script src="{r}_shared/{s}"></script>' for s in scripts)
+    cs = ''.join(f'<link rel="stylesheet" href="{r}_shared/{c}">' for c in css)
     body = body.replace('{R}', r)
     brand = f'{COURSE["code"]} · {COURSE[lang]}'
     return f'''<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)} · {esc(brand)}</title><meta name="description" content="{esc(desc)}">
 <script>(function(){{try{{var t=localStorage.getItem('site-theme');if(t&&t!=='light')document.documentElement.setAttribute('data-theme',t);var f=localStorage.getItem('site-font');if(f)document.documentElement.style.fontSize=f}}catch(e){{}}}})();</script>
-<link rel="icon" href="{r}assets/images/usth_logo.png"><link rel="stylesheet" href="{r}_shared/common.css"></head><body>
+<link rel="icon" href="{r}assets/images/usth_logo.png"><link rel="stylesheet" href="{r}_shared/common.css">{cs}</head><body>
 <header class="top"><div class="wrap"><a class="brand" href="{lr}index.html"><img src="{r}assets/images/usth_logo.png" alt="USTH">{esc(brand)}</a><nav>{nav}{sw}
 <details class="menu"><summary>🎨</summary><div class="pop">{th}</div></details></nav></div></header>
 <main class="wrap">{body}</main>
