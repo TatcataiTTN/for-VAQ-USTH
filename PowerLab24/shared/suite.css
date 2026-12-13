@@ -1,0 +1,17 @@
+.suite,.box,.tools,.cards,.options,.fields,.stats,.row2,.flex,.navq{display:flex;gap:10px;flex-wrap:wrap}
+.suite{max-width:1180px;width:94%;margin:14px auto;gap:5px}
+.suite a,.tools button{font-size:14px;padding:9px 12px;border-radius:9px}
+.suite a.active,.primary,.selected,.navq button.current{background:#273896;color:white}
+.box{display:block;background:white;margin:18px auto;padding:24px;border:1px solid #dce4ee;border-radius:16px}
+.box h2{font-size:23px;margin:0 0 17px}.tools{margin:18px 0}.tools button{background:white;border:1px solid #dae2ee}.tools button.selected,button.primary:hover{color:white;background:#192769}
+#app :is(button,input,select){min-height:44px;max-width:100%;font:inherit;font-size:15px}#app button{font-weight:600;overflow-wrap:anywhere}
+#app button:disabled{opacity:.55;cursor:default}label{cursor:pointer}input,select{border:1px solid #bccae0;color:#162657;border-radius:8px;padding:8px;background:white}
+.fields{align-items:end;margin:12px 0}.fields label{display:flex;flex-direction:column;gap:4px;flex:1 1 160px;font-size:14px;min-width:0}.fields label>span{display:inline-block}
+.fields input,.fields select{width:100%}.flex{align-items:center}.stats{margin:17px 0}.stats>div{flex:1 1 125px;padding:13px;background:#edf3ff;border-radius:12px;color:#273896;font-weight:700;font-size:19px;overflow-wrap:anywhere}.stats small{display:block;font-size:12px}
+.row2{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2fr);gap:22px}.row2>*{min-width:0}
+.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:16px 0}.checks label{display:flex;align-items:center;gap:7px;background:#eff3f9;border-radius:9px;padding:7px;font-size:14px}.checks label:has(:checked){background:#ddf4ef;color:#08584b}#app input[type=checkbox]{min-height:20px;width:18px;accent-color:#087366}
+#app svg{width:100%;max-height:470px;display:block}.scope,.muted{color:#4a5872;font-size:14px}.warn{color:#a02824;background:#fff0ee;padding:10px}.good{color:#006351;background:#e2f6f0;padding:12px}.box .step{background:#f4f7fc;border-left:3px solid #273896;padding:12px;overflow-wrap:anywhere}
+[data-lang=both] :is(.question,.explain,.step,.answer,.intro)>span[lang=vi]{display:block;margin-top:5px}
+[data-lang=both] :is(.question,.explain,.step,.answer,.intro)>span[lang=vi]:before{content:''}
+@media(max-width:760px){.box{padding:14px}.suite a,.tools button{font-size:13px;padding:8px}.row2{display:block}.fields label{flex-basis:128px}.box h2{font-size:20px}.stats>div{font-size:16px}.suite{gap:2px}.checks label{padding:6px}}
+@media print{.suite,.tools{display:none}}
