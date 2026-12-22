@@ -1,0 +1,29 @@
+/* Practice bank styling — behaviour copied from the mandatory Aircraft-Systems pattern
+   (site/Aircraft-Systems/_shared/bank.js + aircraft.css): 4 real full-row buttons, locked after
+   one click, correct/wrong marked by colour AND text, explanation + source always shown after
+   answering, running done/correct/wrong counters. Re-themed to USTH navy/red, made bilingual. */
+#bank{margin:16px 0}
+.sim{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.simh{font-weight:800;margin-bottom:8px;color:var(--navy-dk)}
+.sim label{display:flex;align-items:center;gap:6px;font-size:.88rem}
+.sim select{font:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--border)}
+.quiz-score{font-weight:700;margin:8px 0;color:var(--navy-dk)}
+.qitem{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin:12px 0}
+.qitem .tag{display:inline-block;font-size:.72rem;font-weight:700;background:var(--code);border-radius:999px;padding:1px 9px;margin:0 4px 4px 0;color:var(--muted)}
+.qitem .tag.exam{background:var(--red);color:#fff}
+.qitem .srcline{font-size:.78rem;color:var(--muted);margin:2px 0 6px;font-style:italic}
+.qitem .qtxt{font-weight:700;margin:6px 0 10px}
+.qitem .opt{display:block;width:100%;text-align:left;font:inherit;background:#fff;border:1px solid var(--border);border-radius:8px;padding:9px 13px;margin:7px 0;cursor:pointer;line-height:1.4}
+.qitem .opt:hover:not([data-done]){border-color:var(--navy);background:#f3f5ff}
+.qitem .opt.correct{background:#e6f6ec;border-color:var(--okbg);font-weight:700}
+.qitem .opt.wrong{background:#fdeceb;border-color:var(--badbg)}
+.qitem .opt[data-done]{cursor:default}
+.qitem .opt .mark{float:right;font-weight:800}
+.qitem .opt.correct .mark{color:var(--okbg)}
+.qitem .opt.wrong .mark{color:var(--badbg)}
+.qitem .explain{display:none;margin-top:10px;background:var(--code);border-radius:8px;padding:10px 12px}
+.qitem .explain.show{display:block}
+.qitem .explain .verdict{font-weight:800;margin-bottom:4px}
+.qitem .explain .verdict.ok{color:var(--okbg)}
+.qitem .explain .verdict.bad{color:var(--badbg)}
+.qitem .retry{margin-top:8px}

@@ -1,0 +1,57 @@
+/* SignalLab (AE2.019, USTH) — base theme. Colours verified by reading the pixels of the official USTH
+   logo (see self-study-usth-deck-sizing-qa/references/11.2bis-usth-theme.md): navy #273896, red #ED1C24. */
+:root{
+  --navy:#273896; --navy-dk:#1b2870; --red:#ED1C24;
+  --bg:#f5f6fb; --card:#ffffff; --fg:#1b2030; --muted:#5b6478;
+  --border:#dde1ec; --code:#eef0f8; --warnbg:#fff4e2; --accent:#273896;
+  --okbg:#1f8a4c; --badbg:#c22432;
+  --maxw:1180px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 18px}
+a{color:var(--navy)}
+h1,h2,h3{line-height:1.25}
+.muted{color:var(--muted)}
+.btn{display:inline-block;font:inherit;font-weight:700;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;text-decoration:none}
+.btn.alt{background:#fff;color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* ---- header / nav ---- */
+header.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--red)}
+header.top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+header.top a{color:#fff;text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem}
+.brand svg{flex:0 0 auto}
+.brand small{display:block;font-weight:500;opacity:.85;font-size:.72rem}
+header.top nav{display:flex;align-items:center;gap:14px;margin-left:auto;flex-wrap:wrap}
+header.top nav a.navlink{font-weight:600;opacity:.92}
+header.top nav a.navlink:hover{opacity:1;text-decoration:underline}
+.langfab-inline{display:flex;gap:4px;background:rgba(255,255,255,.12);border-radius:8px;padding:3px}
+.langfab-inline button{font:inherit;font-size:.82rem;font-weight:700;border:0;background:transparent;color:#fff;border-radius:6px;padding:4px 9px;cursor:pointer}
+.langfab-inline button.on{background:#fff;color:var(--navy)}
+
+/* ---- bilingual show/hide, matches PowerLab24 lecture pattern ---- */
+html[data-lang="en"] .l-vi,html[data-lang="en"] .l-sep,html[data-lang="en"] .sc.vi{display:none}
+html[data-lang="vi"] .l-en,html[data-lang="vi"] .l-sep,html[data-lang="vi"] .sc.en{display:none}
+h1 .l-en+.l-vi,.card b .l-en+.l-vi,.hero h1 .l-en+.l-vi{display:block}
+
+/* ---- course home ---- */
+main.wrap{padding:24px 18px 60px}
+.hero{padding:18px 0 8px}
+.hero small{letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.hero h1{margin:.2em 0 .3em;font-size:2.0rem;color:var(--navy-dk)}
+.hero p{max-width:62em}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin:22px 0}
+.cards a.card,.cards .card{display:block;background:var(--card);border:1px solid var(--border);border-left:5px solid var(--navy);border-radius:12px;padding:16px 18px;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(20,30,60,.06)}
+.cards a.card:hover{border-left-color:var(--red);box-shadow:0 4px 14px rgba(20,30,60,.12)}
+.cards .card b{display:block;font-size:1.08rem;color:var(--navy-dk);margin-bottom:4px}
+.cards .card span{color:var(--muted);font-size:.92rem}
+.callout{background:var(--code);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:14px 0}
+footer.foot{border-top:1px solid var(--border);background:#fff;margin-top:40px}
+footer.foot .wrap{padding:18px;font-size:.85rem;color:var(--muted)}
+footer.foot a{color:var(--navy)}
+
+@media (max-width:640px){.hero h1{font-size:1.5rem}header.top nav{gap:8px}}
