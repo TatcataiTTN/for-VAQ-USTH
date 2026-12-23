@@ -11,7 +11,7 @@
   if(!root) return;
   var NS = 'ae2019v1';
   var D = JSON.parse(document.getElementById('bank-data').textContent);
-  var KEY = NS + ':bank:' + D.module;
+  var KEY = NS + ':bank:' + D.module + (D.v ? ':v' + D.v : '');
   var PROG = NS + ':prog:bank:' + D.module;
   var LETTERS = ['A', 'B', 'C', 'D'];
   var state = {ans: {}, level: 'all', topic: 'all', origin: 'all', onlyWrong: false, order: D.items.map(function(_, i){ return i; }), page: 0, size: 20};
