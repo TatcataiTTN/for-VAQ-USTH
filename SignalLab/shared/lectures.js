@@ -1,8 +1,7 @@
 /* Lecture walkthrough engine — adapted from ustm-suite lecture-walkthrough/lectures.js.
    Same job: language switch (EN / EN+VI / VI, remembered in localStorage), open/close every
-   solution, open all on print. DIFFERENT from the original: the slide viewer (lightbox) here
-   clones the reconstruction CARD's HTML (an .lrecon element) into the overlay instead of loading
-   a bitmap <img src>, because this course does not publish the lecturer's original slide images.
+   solution, open all on print. The slide viewer (lightbox) shows the
+   slide image (img/<deck>/pNN.webp) of the clicked card.
    Namespace: localStorage keys are prefixed "ae2019v1:" so this never collides with other
    courses on the same GitHub Pages site (PowerLab24 uses "ustm:", Aircraft-Systems uses "ae2021:"). */
 (function(){
@@ -43,7 +42,7 @@
     });
   }
 
-  /* ---- slide viewer (lightbox) over reconstruction cards, not bitmaps ---- */
+  /* ---- slide viewer (lightbox) over the slide images ---- */
   function initViewer(){
     var cards = [].slice.call(document.querySelectorAll('.lpic'));
     var N = cards.length;
@@ -68,8 +67,7 @@
     function go(i){
       if(i < 0 || i >= N) return;
       cur = i; var src = cards[i];
-      var recon = src.querySelector('.recon');
-      stageCard.innerHTML = recon ? recon.outerHTML : src.innerHTML;
+      stageCard.innerHTML = src.innerHTML;
       cap.textContent = src.getAttribute('data-caption') || '';
       cnt.textContent = (i + 1) + ' / ' + N;
       prev.disabled = i === 0; next.disabled = i === N - 1;
@@ -85,7 +83,7 @@
       if(lastFocus && lastFocus.focus){ try{ lastFocus.focus({preventScroll: true}); }catch(e){} }
     }
     cards.forEach(function(a, i){
-      a.title = 'Click to view this reconstruction card full screen (\u2190 \u2192 to move)';
+      a.title = 'Click to view this slide full screen (\u2190 \u2192 to move)';
       a.addEventListener('click', function(e){ if(e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); show(i); });
     });
     document.addEventListener('keydown', function(e){

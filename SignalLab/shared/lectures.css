@@ -1,9 +1,8 @@
 /* Lecture walkthrough engine styling — adapted from the ustm-suite lecture-walkthrough template
    (build-complete-self-study-system/templates/ustm-suite/lecture-walkthrough/lectures.css), same
    class names (.lslide, .lhead, .lvl, .lgrid, .lpic, .sc, .why, .langfab, lightbox .lbx-*),
-   re-themed to USTH navy/red and extended with reconstruction-card components (.recon, .flow,
-   .tree, .cmp2, .wave) because this course may NOT publish the lecturer's original slide images —
-   every slide is redrawn as HTML/CSS/SVG instead of <img>. */
+   re-themed to USTH navy/red. Slides are the lecturer's original images (img/<deck>/pNN.webp);
+   the .recon/.flow/.tree/.cmp2/.wave rules belong to the earlier redrawn cards. */
 .lslide{background:var(--card);border:1px solid var(--border);border-radius:12px;margin:18px 0;padding:14px 16px;scroll-margin-top:118px}
 .lhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:10px}
 .lhead .num{font-weight:800;color:var(--red);white-space:nowrap}
@@ -100,7 +99,9 @@ details.toc summary{cursor:pointer;font-weight:700;color:var(--accent)}
 .panel6 figure{margin:0;border:1px solid var(--border);border-radius:6px;padding:3px;background:#fbfbfe}
 .panel6 figcaption{text-align:center;font-size:.68rem;color:var(--muted)}
 
-/* ---- lightbox (zoom the reconstruction card itself, not a bitmap) ---- */
+/* ---- slide images + lightbox ---- */
+.lpic img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:10px}
+.lbx-card img{display:block;width:100%;height:auto;max-height:calc(100vh - 140px);object-fit:contain}
 .lbx[hidden]{display:none}
 .lbx{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:#0a0c16;color:#fff;outline:none}
 .lbx-top{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:.95rem}
@@ -111,7 +112,7 @@ details.toc summary{cursor:pointer;font-weight:700;color:var(--accent)}
 .lbx-btn:hover,.lbx-nav:hover:not(:disabled){background:rgba(255,255,255,.25)}
 .lbx-btn:focus-visible,.lbx-nav:focus-visible{outline:3px solid #15AFF0;outline-offset:2px}
 .lbx-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:0 64px 24px}
-.lbx-card{max-width:900px;width:92%;max-height:100%;overflow:auto;background:#fff;color:#111;border-radius:10px;padding:16px}
+.lbx-card{max-width:1500px;width:96%;max-height:100%;overflow:auto;background:#fff;color:#111;border-radius:10px;padding:16px}
 .lbx-card .recon{aspect-ratio:auto;border:0;padding:0}
 .lbx-nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:72px;font-size:2.4rem;padding-bottom:6px}
 .lbx-prev{left:8px}.lbx-next{right:8px}
