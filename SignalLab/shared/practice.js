@@ -86,7 +86,7 @@
       var box = el('div', 'qitem'); box.id = it.id;
       var head = el('div', null, '<span class="tag">' + it.id + '</span><span class="tag' + (it.level === 3 ? ' exam' : '') + '">' + '\u2605'.repeat(it.level) + '</span><span class="tag">' + esc(it.topic) + '</span>');
       box.appendChild(head);
-      box.appendChild(el('div', 'srcline', (it.origin === 'src' ? bi('From the lecture slide', 'B\u00e1m s\u00e1t slide g\u1ed1c') : bi('Supplementary (cross-slide synthesis)', 'B\u1ed5 sung (t\u1ed5ng h\u1EE3p nhi\u1EC1u slide)')) + ' \u2014 ' + esc(it.src)));
+      box.appendChild(el('div', 'srcline', (it.origin === 'src' ? (/^m0[1-3]$/.test(D.module) ? bi('From the lecture slide', 'B\u00e1m s\u00e1t slide g\u1ed1c') : bi('Adapted from a textbook', 'Chuy\u1ec3n th\u1ec3 t\u1eeb s\u00e1ch')) : bi('Self-authored question', 'C\u00e2u t\u1ef1 so\u1ea1n')) + ' \u2014 ' + esc(it.src)));
       box.appendChild(el('div', 'qtxt', bi(it.q.en, it.q.vi)));
       var exp = el('div', 'explain');
       function showResult(oi){

@@ -36,7 +36,8 @@ header.top nav a.navlink:hover{opacity:1;text-decoration:underline}
 /* ---- bilingual show/hide, matches PowerLab24 lecture pattern ---- */
 html[data-lang="en"] .l-vi,html[data-lang="en"] .l-sep,html[data-lang="en"] .sc.vi{display:none}
 html[data-lang="vi"] .l-en,html[data-lang="vi"] .l-sep,html[data-lang="vi"] .sc.en{display:none}
-h1 .l-en+.l-vi,.card b .l-en+.l-vi,.hero h1 .l-en+.l-vi{display:block}
+html[data-lang="both"] h1 .l-en+.l-vi,html[data-lang="both"] .card .l-en+.l-vi{display:block}
+html[data-lang="both"] .callout>b>.l-en+.l-vi::before{content:" \00B7  "}
 
 /* ---- course home ---- */
 main.wrap{padding:24px 18px 60px}
