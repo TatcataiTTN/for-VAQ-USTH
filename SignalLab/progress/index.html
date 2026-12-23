@@ -1,0 +1,139 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My progress &middot; Tiến độ của tôi &middot; SignalLab AE2.019</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+.bib{margin:4px 0}
+html[data-lang="both"] .bib>.l-vi{display:block;color:var(--muted)}
+h1{color:var(--navy-dk);margin:.2em 0 .3em}h2{color:var(--navy-dk);border-bottom:2px solid var(--border);padding-bottom:4px;margin-top:30px;scroll-margin-top:12px}
+main.wrap{overflow-wrap:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chips a,.chips button{font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--border);background:#fff;color:var(--navy);border-radius:999px;padding:3px 11px;text-decoration:none;cursor:pointer}
+.chips button.on{background:var(--navy);color:#fff}
+.box{background:var(--card);border:1px solid var(--border);border-left:5px solid var(--navy);border-radius:10px;padding:10px 14px;margin:12px 0;min-width:0}
+.box h3{margin:2px 0 6px;font-size:1rem}
+.tw{overflow-x:auto;margin:8px 0}.tw table{border-collapse:collapse;width:100%;background:#fff;font-size:.9rem}
+.tw th,.tw td{border:1px solid var(--border);padding:5px 8px;text-align:left;vertical-align:top}.tw th{background:var(--code)}
+.go{font-size:.85rem;font-weight:700}
+.btn.danger{background:var(--badbg);border-color:var(--badbg)}
+@media (max-width:640px){main.wrap{padding-left:12px;padding-right:12px}}
+@media print{header.top nav,.noprint,footer.foot{display:none!important}body{background:#fff;font-size:11pt}
+.box,tr,.term{break-inside:avoid}h2,h3{break-after:avoid}a{color:#000;text-decoration:none}.wrap{max-width:none;padding:0}}
+button[hidden]{display:none!important}input[type=file]{max-width:100%}progress{width:80px;vertical-align:middle}label{min-width:0;max-width:100%}</style></head><body>
+<header class="top"><div class="wrap">
+<a class="brand" href="../index.html"><svg width="30" height="30" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#273896"/><path d="M3 19Q10 -2 18 18T33 17" stroke="white" stroke-width="3" fill="none"/><circle cx="28" cy="8" r="4" fill="#ED1C24"/></svg>
+<span>SignalLab<small>AE2.019 &middot; USTH</small></span></a>
+<nav><a class="navlink" href="../lectures/index.html"><span class="l-en" lang="en">Lectures</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Bài giảng</span></a><a class="navlink" href="../modules/index.html"><span class="l-en" lang="en">Modules</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Mô-đun</span></a><a class="navlink" href="../practice/index.html"><span class="l-en" lang="en">Practice</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Luyện tập</span></a><a class="navlink" href="../formula/index.html"><span class="l-en" lang="en">Formulas</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Công thức</span></a><a class="navlink" href="../glossary/index.html"><span class="l-en" lang="en">Glossary</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Thuật ngữ</span></a><a class="navlink" href="../sources/index.html"><span class="l-en" lang="en">Sources</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Nguồn</span></a><a class="navlink" href="../progress/index.html"><span class="l-en" lang="en">Progress</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Tiến độ</span></a><div class="langfab-inline"><button type="button" data-lang-set="en">EN</button><button type="button" data-lang-set="both">EN+VI</button><button type="button" data-lang-set="vi">VI</button></div></nav></div></header>
+<main class="wrap">
+<h1><span class="l-en" lang="en">My progress</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Tiến độ của tôi</span></h1>
+<p class="bib"><span class="l-en" lang="en">Everything on this page stays in this browser. Nothing is sent anywhere. Clearing browser data removes it, so export a copy now and then.</span><span class="l-vi" lang="vi">Mọi dữ liệu ở trang này chỉ nằm trong trình duyệt, không gửi đi đâu. Xoá dữ liệu trình duyệt sẽ mất, nên thỉnh thoảng hãy xuất một bản.</span></p><p id="blocked" role="alert"></p><noscript><p>JavaScript is required / Cần bật JavaScript.</p></noscript><h2><span class="l-en" lang="en">Question banks</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Ngân hàng câu hỏi</span></h2><p id="total"></p><div id="banks"></div><h2><span class="l-en" lang="en">Practice exams</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Đề luyện</span></h2><div id="exams"></div><p><a href="../exams/index.html"><span class="l-en" lang="en">Open the exams</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Mở trang đề</span> &rarr;</a></p><h2><span class="l-en" lang="en">Project (M12)</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Dự án (M12)</span></h2><div id="m12p"></div><p><a href="../modules/m12.html#s12"><span class="l-en" lang="en">Open the checklist</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Mở checklist</span> &rarr;</a></p><div class="noprint"><h2><span class="l-en" lang="en">Export and import</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Xuất và nhập</span></h2><div class="row"><button type="button" class="btn" id="export"><span class="l-en" lang="en">Export JSON</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Xuất JSON</span></button><label><span class="l-en" lang="en">Import file</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Nhập tệp</span> <input type="file" id="file" accept=".json,application/json"></label></div><p id="io-msg" role="status"></p><div class="row"><button type="button" class="btn" id="import-go" hidden><span class="l-en" lang="en">Confirm import</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Xác nhận nhập</span></button><button type="button" class="btn alt" id="import-no" hidden><span class="l-en" lang="en">Cancel</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Huỷ</span></button></div><h2><span class="l-en" lang="en">Delete progress</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Xoá tiến độ</span></h2><div class="row"><button type="button" class="btn alt" id="del"><span class="l-en" lang="en">Delete all progress</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Xoá toàn bộ tiến độ</span></button><button type="button" class="btn danger" id="del-go" hidden><span class="l-en" lang="en">Yes, delete it</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Đồng ý xoá</span></button><button type="button" class="btn alt" id="del-no" hidden><span class="l-en" lang="en">Cancel</span><span class="l-sep"> &middot; </span><span class="l-vi" lang="vi">Huỷ</span></button></div><p id="del-msg" role="status"></p></div>
+</main>
+<footer class="foot"><div class="wrap"><div class="bib"><span class="l-en" lang="en">Unofficial self-study material for AE2.019 Signal and Image Processing (USTH). Not reviewed by USTH or the lecturer.</span><span class="l-vi" lang="vi">Tài liệu tự học không chính thức cho môn AE2.019 Xử lý tín hiệu và hình ảnh (USTH). Chưa được USTH hay giảng viên rà soát.</span></div></div></footer>
+<script src="../shared/lectures.js"></script>
+<script>var DATA={"banks": [{"m": "m01", "v": 2, "n": 30, "en": "Introduction to signal processing", "vi": "Nhập môn xử lý tín hiệu"}, {"m": "m02", "v": 2, "n": 33, "en": "From continuous to discrete time", "vi": "Từ liên tục sang rời rạc"}, {"m": "m03", "v": null, "n": 44, "en": "Frequency domain analysis", "vi": "Phân tích miền tần số"}, {"m": "m04", "v": null, "n": 50, "en": "Z and S transforms of LTI systems", "vi": "Biến đổi Z và S của hệ LTI"}, {"m": "m05", "v": null, "n": 40, "en": "FIR, IIR, notch and median filters", "vi": "Bộ lọc FIR, IIR, notch và median"}, {"m": "m06", "v": null, "n": 49, "en": "Random signals and spectral estimation", "vi": "Tín hiệu ngẫu nhiên và ước lượng phổ"}, {"m": "m07", "v": null, "n": 40, "en": "Introduction to image processing", "vi": "Nhập môn xử lý ảnh"}, {"m": "m08", "v": null, "n": 42, "en": "Image operations, restoration, compression", "vi": "Phép toán, phục hồi và nén ảnh"}, {"m": "m09", "v": null, "n": 42, "en": "2-D DFT and wavelets", "vi": "DFT 2D và wavelet"}, {"m": "m10", "v": null, "n": 44, "en": "Image filtering", "vi": "Lọc ảnh"}, {"m": "m11", "v": null, "n": 46, "en": "ML and DL for images", "vi": "ML và DL cho ảnh"}, {"m": "m12", "v": null, "n": 37, "en": "Project, report and presentation", "vi": "Dự án, báo cáo và thuyết trình"}], "ck": ["c00", "c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15"], "dq": ["d00", "d01", "d02", "d03", "d04", "d05", "d06", "d07", "d08", "d09", "d10", "d11"], "rb": [["r0", 15], ["r1", 20], ["r2", 25], ["r3", 20], ["r4", 10], ["r5", 10]]};
+(function(){
+var NS='ae2019v1:', PAPERS={A:['Mid-term paper A','Giữa kỳ, đề A'],B:['Mid-term paper B','Giữa kỳ, đề B'],R:['Random mid-term paper','Giữa kỳ, đề ngẫu nhiên'],F:['Comprehensive review','Ôn tổng hợp'],W:['Retry wrong and blank','Làm lại câu sai và bỏ trống']};
+var $=function(id){return document.getElementById(id)};
+function el(t,text,cls){var e=document.createElement(t);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function bi(en,vi){var f=document.createDocumentFragment(),a=el('span',en,'l-en'),b=el('span',vi,'l-vi');a.lang='en';b.lang='vi';f.append(a,el('span',' · ','l-sep'),b);return f}
+function keys(){try{var k=[];for(var i=0;i<localStorage.length;i++){var x=localStorage.key(i);if(x.indexOf(NS)===0)k.push(x)}return k.sort()}catch(e){return null}}
+function load(k){try{return JSON.parse(localStorage.getItem(NS+k))}catch(e){return null}}
+function obj(v){return v!==null&&typeof v==='object'&&!Array.isArray(v)}
+function num(v){return typeof v==='number'&&isFinite(v)}
+function msg(id,en,vi){var m=$(id);m.textContent='';m.append(bi(en,vi))}
+function row(t,cells,tag){var tr=el('tr');cells.forEach(function(c){var td=el(tag||'td');td.append(c);tr.append(td)});t.append(tr)}
+function table(box,head){var w=el('div',undefined,'tw'),t=el('table');row(t,head.map(function(h){return bi(h[0],h[1])}),'th');w.append(t);box.append(w);return t}
+
+function banks(){
+  var box=$('banks');box.textContent='';var t=table(box,[['Module','Mô-đun'],['Answered','Đã trả lời'],['Correct','Đúng'],['Bank','Ngân hàng']]),A=0,C=0,N=0;
+  DATA.banks.forEach(function(b){
+    var s=load('bank:'+b.m+(b.v?':v'+b.v:'')),p=load('prog:bank:'+b.m),a=0,c=0;
+    if(obj(s)&&obj(s.ans)){if(obj(p)&&num(p.a)&&num(p.c)){a=p.a;c=p.c}else{a=Object.keys(s.ans).length;c=null}}
+    A+=a;C+=c||0;N+=b.n;
+    var bar=el('progress');bar.max=b.n;bar.value=a;var cell=el('span');cell.append(bar,' '+a+' / '+b.n);
+    var name=el('span');name.append(b.m.toUpperCase()+' · ',bi(b.en,b.vi));
+    var go=el('a');go.href='../practice/'+b.m+'.html';go.append(bi('Practise','Luyện'));
+    row(t,[name,cell,a?(c===null?'–':c+' ('+Math.round(100*c/a)+'%)'):'–',go]);
+  });
+  var tot=$('total');tot.textContent='';tot.append(bi('Total: '+A+' of '+N+' answered, '+C+' correct.','Tổng: đã trả lời '+A+' / '+N+' câu, đúng '+C+'.'));
+}
+function exams(){
+  var box=$('exams');box.textContent='';
+  var h=load('exam:history'),att=load('exam:attempt'),es=load('exam:essay'),any=false;
+  if(obj(att)&&!att.end){any=true;var p=el('p');p.append(bi('One paper is still open.','Đang có một đề làm dở.'));box.append(p)}
+  if(Array.isArray(h)&&h.length){any=true;var t=table(box,[['Finished','Nộp lúc'],['Paper','Đề'],['Score','Điểm']]);
+    h.slice().reverse().forEach(function(r){if(!obj(r))return;var n=PAPERS[r.mode]||[String(r.mode),String(r.mode)],d=new Date(r.end);
+      row(t,[isNaN(d)?'–':d.toLocaleString('vi-VN'),bi(n[0],n[1]),String(r.c)+' / '+String(r.n)+(r.auto?' (auto)':'')])})}
+  var drafts=obj(es)?Object.keys(es).filter(function(k){return typeof es[k]==='string'&&es[k].trim()}).length:0;
+  if(drafts){any=true;var q=el('p');q.append(bi('Written drafts saved: '+drafts+'.','Số bài viết nháp đã lưu: '+drafts+'.'));box.append(q)}
+  if(!any){var z=el('p');z.append(bi('No practice exam recorded in this browser yet.','Trình duyệt này chưa ghi nhận đề luyện nào.'));box.append(z)}
+}
+function m12(){
+  var box=$('m12p');box.textContent='';
+  var ck=load('m12:checklist')||{},dq=load('m12:defence')||{},rb=load('m12:rubric')||{};
+  var done=DATA.ck.filter(function(k){return ck[k]===true}).length;
+  var ok=DATA.dq.filter(function(k){return dq[k]==='ok'}).length,more=DATA.dq.filter(function(k){return dq[k]==='more'}).length;
+  var sum=0,rated=0;DATA.rb.forEach(function(r){var v=rb[r[0]];if(v!==undefined&&v!==''&&num(Number(v))){rated++;sum+=r[1]*Number(v)/4}});
+  [['Submission checklist: '+done+' / '+DATA.ck.length,'Checklist nộp bài: '+done+' / '+DATA.ck.length],
+   ['Defence questions: '+ok+' can answer, '+more+' need work, of '+DATA.dq.length,'Câu bảo vệ: '+ok+' trả lời được, '+more+' cần ôn thêm, trên '+DATA.dq.length],
+   ['Self-assessment rubric: '+Math.round(sum*100)/100+' / 100 ('+rated+' of '+DATA.rb.length+' criteria rated)','Tự chấm theo rubric: '+Math.round(sum*100)/100+' / 100 (đã chấm '+rated+' / '+DATA.rb.length+' tiêu chí)']
+  ].forEach(function(l){var p=el('p');p.append(bi(l[0],l[1]));box.append(p)});
+}
+function render(){banks();exams();m12();if(keys()===null)msg('blocked','This browser blocks local storage, so progress cannot be read or saved.','Trình duyệt đang chặn lưu trữ cục bộ nên không đọc hay lưu được tiến độ.')}
+
+/* an imported value must have the shape its page expects; the exam page writes some of them into HTML */
+function every(o,f){return obj(o)&&Object.keys(o).every(function(k){return f(o[k])})}
+function answer(v){return Number.isInteger(v)&&v>=0&&v<10}
+function mode(m){return Object.prototype.hasOwnProperty.call(PAPERS,m)}
+function valid(key,raw){
+  var v;try{v=JSON.parse(raw)}catch(e){return false}
+  var k=key.slice(NS.length);
+  if(k==='lang')return v==='en'||v==='vi'||v==='both';
+  if(/^bank:m\d\d(:v\d+)?$/.test(k))return obj(v)&&every(v.ans,answer);
+  if(/^prog:bank:m\d\d$/.test(k))return obj(v)&&['t','a','c','n'].every(function(f){return num(v[f])});
+  if(k==='exam:history')return Array.isArray(v)&&v.every(function(r){return obj(r)&&mode(r.mode)&&['start','end','c','n'].every(function(f){return num(r[f])})});
+  if(k==='exam:attempt')return obj(v)&&mode(v.mode)&&Array.isArray(v.ids)&&v.ids.every(function(i){return /^[\w-]+$/.test(i)})&&every(v.ans,answer)&&every(v.flag,function(x){return typeof x==='boolean'||x===1||x===0})&&num(v.start)&&num(v.deadline)&&(v.end===null||num(v.end));
+  if(k==='exam:essay')return every(v,function(x){return typeof x==='boolean'||typeof x==='string'});
+  if(k==='m12:checklist')return every(v,function(x){return typeof x==='boolean'});
+  if(k==='m12:defence')return every(v,function(x){return x===''||x==='ok'||x==='more'});
+  if(k==='m12:rubric')return every(v,function(x){return /^[0-4]?$/.test(x)});
+  return raw.indexOf('<')<0;
+}
+
+$('export').onclick=function(){
+  var k=keys();if(k===null)return;var data={};k.forEach(function(x){data[x]=localStorage.getItem(x)});
+  var blob=new Blob([JSON.stringify({app:'ae2019v1',exported:new Date().toISOString(),data:data},null,1)],{type:'application/json'});
+  var a=el('a');a.href=URL.createObjectURL(blob);a.download='signallab-ae2019-progress.json';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+  msg('io-msg','Exported '+k.length+' entries.','Đã xuất '+k.length+' mục.');
+};
+var pending=null;
+function cancelImport(){pending=null;$('import-go').hidden=$('import-no').hidden=true;$('file').value=''}
+$('file').onchange=function(){
+  var f=this.files[0];pending=null;$('import-go').hidden=$('import-no').hidden=true;if(!f)return;
+  if(f.size>5e6){msg('io-msg','File too large.','Tệp quá lớn.');return}
+  f.text().then(function(s){
+    var j;try{j=JSON.parse(s)}catch(e){j=null}
+    if(!obj(j)||j.app!=='ae2019v1'||!obj(j.data)){msg('io-msg','This is not a SignalLab progress file.','Đây không phải tệp tiến độ SignalLab.');return}
+    var k=Object.keys(j.data),bad=k.filter(function(x){return x.indexOf(NS)!==0||typeof j.data[x]!=='string'||!valid(x,j.data[x])});
+    if(bad.length||!k.length){msg('io-msg','Nothing imported. Invalid entries: '+(bad.join(', ')||'file is empty'),'Không nhập gì. Mục không hợp lệ: '+(bad.join(', ')||'tệp rỗng'));return}
+    pending=j.data;$('import-go').hidden=$('import-no').hidden=false;
+    msg('io-msg',k.length+' entries found. They overwrite entries with the same name; other entries stay.',' Có '+k.length+' mục. Các mục trùng tên sẽ bị ghi đè; mục khác giữ nguyên.');
+  });
+};
+$('import-go').onclick=function(){
+  if(!pending)return;var n=Object.keys(pending).length;
+  try{Object.keys(pending).forEach(function(x){localStorage.setItem(x,pending[x])})}catch(e){msg('io-msg','Could not write to local storage.','Không ghi được vào bộ nhớ trình duyệt.');return}
+  var l=load('lang');if(l)document.documentElement.setAttribute('data-lang',l);
+  cancelImport();render();msg('io-msg','Imported '+n+' entries.','Đã nhập '+n+' mục.');
+};
+$('import-no').onclick=function(){cancelImport();msg('io-msg','Import cancelled.','Đã huỷ nhập.')};
+function arm(on){$('del').hidden=on;$('del-go').hidden=$('del-no').hidden=!on}
+$('del').onclick=function(){arm(true);msg('del-msg','Press the second button to delete all SignalLab progress in this browser. This cannot be undone.','Bấm nút thứ hai để xoá toàn bộ tiến độ SignalLab trong trình duyệt này. Không hoàn tác được.')};
+$('del-no').onclick=function(){arm(false);$('del-msg').textContent=''};
+$('del-go').onclick=function(){
+  (keys()||[]).forEach(function(x){if(x!==NS+'lang')localStorage.removeItem(x)});
+  arm(false);render();msg('del-msg','Progress deleted.','Đã xoá tiến độ.');
+};
+window.addEventListener('storage',render);window.addEventListener('pageshow',render);
+render();
+})();</script>
+</body></html>
