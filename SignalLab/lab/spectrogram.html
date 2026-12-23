@@ -1,0 +1,76 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M03 &middot; Spectrogram (STFT) / Phổ thời gian-tần số &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M03', title: ['Spectrogram: time resolution against frequency resolution', 'Spectrogram: phân giải thời gian đối lại phân giải tần số'],
+  lesson: ['../lectures/L03.html', ['Theory: lecture L03', 'Lý thuyết: bài giảng L03']],
+  intro: ['The short-time Fourier transform cuts the signal into overlapping windows and takes one DFT per window. Record: 2 s at fₛ = 1000 Hz.',
+    'Biến đổi Fourier thời gian ngắn cắt tín hiệu thành các cửa sổ chồng nhau và tính một DFT cho mỗi cửa sổ. Bản ghi 2 s, fₛ = 1000 Hz.'],
+  predict: [
+    { q: ['Window length goes from 64 to 256 samples. What happens?', 'Độ dài cửa sổ tăng từ 64 lên 256 mẫu thì sao?'],
+      o: [['Both resolutions improve', 'Cả hai độ phân giải đều tốt hơn'], ['Frequency gets finer, time gets coarser', 'Tần số mịn hơn, thời gian thô hơn'], ['Time gets finer, frequency gets coarser', 'Thời gian mịn hơn, tần số thô hơn'], ['Only the colours change', 'Chỉ màu thay đổi']], c: 1,
+      why: ['Bin spacing is fₛ/L, while each column averages over L/fₛ seconds.', 'Khoảng cách bin là fₛ/L, còn mỗi cột lấy trung bình trên L/fₛ giây.'] },
+    { q: ['How does a tone whose frequency rises linearly look?', 'Một âm có tần số tăng tuyến tính trông thế nào?'], o: [['a horizontal line', 'đường nằm ngang'], ['a vertical line', 'đường thẳng đứng'], ['two parallel lines', 'hai đường song song'], ['a sloping line', 'một đường xiên']], c: 3,
+      why: ['Each window sees a different centre frequency.', 'Mỗi cửa sổ thấy một tần số trung tâm khác nhau.'] }],
+  controls: [
+    { id: 'sig', type: 'radio', label: ['Signal', 'Tín hiệu'], value: 'chirp', options: [['chirp', 'chirp 50→400 Hz', 'chirp 50→400 Hz'], ['step', '100 Hz then 130 Hz', '100 Hz rồi 130 Hz'], ['burst', 'tone + 20 ms click', 'âm đơn + xung 20 ms']] },
+    { id: 'L', type: 'radio', label: ['Window length L', 'Độ dài cửa sổ L'], value: '128', options: [['32', '32'], ['64', '64'], ['128', '128'], ['256', '256'], ['512', '512']] },
+    { id: 'hop', type: 'radio', label: ['Hop', 'Bước nhảy'], value: '4', options: [['2', 'L/2'], ['4', 'L/4'], ['8', 'L/8']] },
+    { id: 'win', type: 'radio', label: ['Window', 'Cửa sổ'], value: 'hann', options: [['rect', 'rectangular', 'chữ nhật'], ['hann', 'Hann'], ['hamming', 'Hamming']] },
+    { id: 'floor', type: 'range', label: ['Colour floor (dB)', 'Ngưỡng màu thấp nhất (dB)'], min: -100, max: -20, value: -60 }],
+  figures: [
+    { id: 't', title: ['Signal', 'Tín hiệu'], x: ['time (s)', 'thời gian (s)'] },
+    { id: 'g', title: ['Spectrogram (dB re amplitude 1)', 'Spectrogram (dB so với biên độ 1)'], x: ['time (s)', 'thời gian (s)'], y: ['frequency (Hz)', 'tần số (Hz)'], cap: ['Brighter means stronger: dark blue is the floor, yellow is 0 dB.', 'Càng sáng càng mạnh: xanh đậm là ngưỡng, vàng là 0 dB.'] }],
+  run(v, ui) {
+    const L = +v.L, hop = L / +v.hop, t = [], x = [];
+    for (let n = 0; n < 2000; n++) {
+      const s = n / 1000; t.push(s);
+      x.push(v.sig === 'chirp' ? Math.cos(2 * Math.PI * (50 * s + 87.5 * s * s)) :
+        v.sig === 'step' ? Math.cos(2 * Math.PI * (s < 1 ? 100 : 130) * s) :
+        0.5 * Math.cos(2 * Math.PI * 100 * s) + (n >= 1000 && n < 1020 ? Math.cos(2 * Math.PI * 300 * s) : 0));
+    }
+    const S = DSP.stft(x, 1000, L, hop, v.win);
+    const z = S.frames.map(a => Array.from(a, q => Math.max(v.floor, DSP.db(q))));
+    ui.plot('t', { h: 130, yr: [-1.6, 1.6], series: [{ x: t, y: x, width: 0.8 }] });
+    ui.plot('g', { h: 300, xr: [0, 2], yr: [0, 500], heat: { t0: (L / 2 - hop / 2) / 1000, t1: S.t[S.t.length - 1] + hop / 2000, f1: 500, z, zr: [v.floor, 0] } });
+    ui.out(LAB.table(null, [
+      [['Bin spacing fₛ/L (Hz)', 'Khoảng cách bin fₛ/L (Hz)'], 1000 / L], [['Window duration L/fₛ (ms)', 'Thời lượng cửa sổ L/fₛ (ms)'], L],
+      [['Time between columns (ms)', 'Thời gian giữa hai cột (ms)'], hop], [['Number of frames', 'Số khung'], S.frames.length]]));
+    ui.export('stft_peaks.csv', ['t_s', 'peak_f_Hz', 'peak_amplitude'], S.frames.map((a, i) => { const k = a.indexOf(Math.max(...a)); return [S.t[i], S.f[k], a[k]]; }));
+  },
+  tasks: [
+    ['Choose "100 Hz then 130 Hz". Which L shows two clearly separate frequencies?', 'Chọn "100 Hz rồi 130 Hz". L nào cho thấy hai tần số tách rõ?', 'L = 128 or more (bins of 7.8 Hz or finer). At L = 32 the bins are 31 Hz apart and the step almost disappears.', 'L = 128 trở lên (bin 7,8 Hz hoặc mịn hơn). Ở L = 32 các bin cách 31 Hz và bước nhảy gần như biến mất.'],
+    ['Choose "tone + click". Which L locates the click best in time?', 'Chọn "âm đơn + xung". L nào định vị xung theo thời gian tốt nhất?', 'The shortest window: the click then occupies only one or two columns.', 'Cửa sổ ngắn nhất: xung chỉ chiếm một hai cột.']],
+  quiz: [
+    { q: ['fₛ = 1000 Hz, L = 256, hop 64. Time between columns?', 'fₛ = 1000 Hz, L = 256, bước 64. Thời gian giữa hai cột?'], o: ['256 ms', '64 ms', '3.9 ms', '15.6 ms'], c: 1, why: ['hop/fₛ = 64 ms.', 'bước/fₛ = 64 ms.'] },
+    { q: ['Does more overlap improve frequency resolution?', 'Chồng lấp nhiều hơn có cải thiện độ phân giải tần số không?'], o: [['Yes, always', 'Có, luôn luôn'], ['Only for chirps', 'Chỉ với chirp'], ['No, it only adds columns', 'Không, chỉ thêm cột'], ['It halves the bin spacing', 'Nó giảm nửa khoảng cách bin']], c: 2, why: ['Resolution depends on L; overlap just samples time more often.', 'Độ phân giải phụ thuộc L; chồng lấp chỉ lấy mẫu thời gian dày hơn.'] }],
+  ref: (() => {
+    const S = () => DSP.stft(Array.from({ length: 2000 }, (_, n) => { const s = n / 1000; return Math.cos(2 * Math.PI * (50 * s + 87.5 * s * s)); }), 1000, 128, 32, 'hann');
+    const pk = a => S().f[a.indexOf(Math.max(...a))];
+    return [['number of frames (L=128, hop 32)', 'số khung (L=128, bước 32)', REF.spectrogram.frames, () => S().frames.length],
+      ['peak frequency of frame 0 (Hz)', 'tần số đỉnh khung 0 (Hz)', REF.spectrogram.f0, () => pk(S().frames[0])],
+      ['peak frequency of frame 30 (Hz)', 'tần số đỉnh khung 30 (Hz)', REF.spectrogram.fmid, () => pk(S().frames[30])],
+      ['peak amplitude of frame 30', 'biên độ đỉnh khung 30', REF.spectrogram.amid, () => Math.max(...S().frames[30])]];
+  })(),
+  python: `import numpy as np
+from scipy.signal import get_window
+
+fs, L, hop = 1000, 128, 32
+t = np.arange(2000) / fs
+x = np.cos(2*np.pi*(50*t + 87.5*t**2))          # 50 -> 400 Hz in 2 s
+w = get_window("hann", L)
+S = np.array([np.abs(np.fft.rfft(x[i:i+L]*w)) for i in range(0, len(x)-L+1, hop)]) / w.sum()
+S[:, 1:-1] *= 2
+print(len(S), S[0].argmax()*fs/L, S[30].argmax()*fs/L, S[30].max())`,
+  limits: [
+    ['Frames that would run past the end are dropped (no padding), so the last samples may not be covered. scipy.signal.stft pads by default and uses other scaling.', 'Khung vượt quá cuối bị bỏ (không chèn), nên vài mẫu cuối có thể không được phủ. scipy.signal.stft mặc định có chèn và chuẩn hoá khác.'],
+    ['A single window length is a compromise; wavelet transforms vary it with frequency (see L03 and the 2-D Haar lab).', 'Một độ dài cửa sổ luôn là thoả hiệp; biến đổi wavelet thay đổi nó theo tần số (xem L03 và thí nghiệm Haar 2D).']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

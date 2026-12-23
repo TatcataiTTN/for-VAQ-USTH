@@ -1,0 +1,87 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M02 &middot; Sampling and aliasing / Lấy mẫu và chồng phổ &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M02', title: ['Sampling and aliasing', 'Lấy mẫu và chồng phổ'],
+  lesson: ['../lectures/L02.html', ['Theory: lecture L02', 'Lý thuyết: bài giảng L02']],
+  intro: ['A cosine of frequency f is sampled f<sub>s</sub> times per second. Find out which frequency the samples really show.',
+    'Một cosin tần số f được lấy mẫu f<sub>s</sub> lần mỗi giây. Hãy tìm xem thật ra các mẫu thể hiện tần số nào.'],
+  predict: [
+    { q: ['f = 700 Hz, f<sub>s</sub> = 1000 Hz. Which frequency appears in the spectrum of the samples?', 'f = 700 Hz, f<sub>s</sub> = 1000 Hz. Phổ của các mẫu hiện ra tần số nào?'],
+      o: ['700 Hz', '500 Hz', '300 Hz', '200 Hz'], c: 2, why: ['700 = 1000 − 300: cos(2π·700n/1000) equals cos(2π·300n/1000) at every integer n.', '700 = 1000 − 300: cos(2π·700n/1000) trùng cos(2π·300n/1000) tại mọi n nguyên.'] },
+    { q: ['f is exactly f<sub>s</sub>/2 and the cosine has phase −90° (a sine). What are the samples?', 'f đúng bằng f<sub>s</sub>/2 và cosin lệch pha −90° (là hàm sin). Các mẫu bằng gì?'],
+      o: [['all zero', 'đều bằng 0'], ['+1, −1, +1, −1', '+1, −1, +1, −1'], ['all equal to 1', 'đều bằng 1'], ['random values', 'giá trị ngẫu nhiên']], c: 0,
+      why: ['sin(πn) = 0 for every integer n, so sampling at exactly twice the frequency can lose the signal completely.', 'sin(πn) = 0 với mọi n nguyên, nên lấy mẫu đúng hai lần tần số có thể làm mất hẳn tín hiệu.'] }],
+  controls: [
+    { id: 'f', type: 'range', label: ['Signal frequency f (Hz)', 'Tần số tín hiệu f (Hz)'], min: 1, max: 1500, value: 700 },
+    { id: 'fs', type: 'range', label: ['Sampling rate fₛ (Hz)', 'Tần số lấy mẫu fₛ (Hz)'], min: 20, max: 2000, value: 1000 },
+    { id: 'ph', type: 'range', label: ['Phase (degrees)', 'Pha (độ)'], min: -180, max: 180, value: 0 },
+    { id: 'ms', type: 'range', label: ['Time shown (ms)', 'Khoảng thời gian hiển thị (ms)'], min: 5, max: 200, value: 20 }],
+  figures: [
+    { id: 't', title: ['Time domain', 'Miền thời gian'], x: ['time (ms)', 'thời gian (ms)'], y: ['amplitude', 'biên độ'] },
+    { id: 's', title: ['Spectrum of 1 s of samples (one-sided)', 'Phổ của 1 s mẫu (một phía)'], x: ['frequency (Hz)', 'tần số (Hz)'], y: ['peak amplitude', 'biên độ đỉnh'] }],
+  run(v, ui) {
+    const ph = v.ph * Math.PI / 180, k = Math.round(v.f / v.fs), diff = v.f - k * v.fs, fa = Math.abs(diff), T = v.ms / 1000;
+    const M = 1200, t = [], x = [], xa = [];
+    for (let i = 0; i <= M; i++) { const s = T * i / M; t.push(s * 1000); x.push(Math.cos(2 * Math.PI * v.f * s + ph)); xa.push(Math.cos(2 * Math.PI * diff * s + ph)); }
+    const ns = [], xs = [];
+    for (let n = 0; n <= T * v.fs + 1e-9; n++) { ns.push(n / v.fs * 1000); xs.push(Math.cos(2 * Math.PI * v.f * n / v.fs + ph)); }
+    ui.plot('t', { yr: [-1.2, 1.2], xr: [0, v.ms], series: [
+      { x: t, y: x, name: ['original f', 'gốc f'], color: '#8a93a8', width: 1.2 },
+      { x: t, y: xa, name: ['apparent frequency', 'tần số biểu kiến'], color: '#ED1C24', dash: [6, 4] },
+      { x: ns, y: xs, name: ['samples', 'mẫu'], color: '#273896', type: 'dots', r: 3.2 }] });
+    const rec = []; for (let n = 0; n < v.fs; n++) rec.push(Math.cos(2 * Math.PI * v.f * n / v.fs + ph));
+    const S = DSP.spectrum(rec, v.fs);
+    ui.plot('s', { xr: [0, v.fs / 2], yr: [0, 1.25], series: [{ x: S.f, y: S.amp, type: 'stem', label: 'A' }] });
+    ui.out(LAB.table(null, [
+      [['Nyquist frequency f<sub>s</sub>/2 (Hz)', 'Tần số Nyquist f<sub>s</sub>/2 (Hz)'], v.fs / 2],
+      [['Apparent frequency |f − k f<sub>s</sub>| (Hz)', 'Tần số biểu kiến |f − k f<sub>s</sub>| (Hz)'], fa],
+      ['k', k],
+      [['Verdict', 'Kết luận'], v.f < v.fs / 2 ? ['below Nyquist: no aliasing', 'dưới Nyquist: không chồng phổ'] :
+        v.f === v.fs / 2 ? ['exactly at Nyquist: amplitude depends on phase', 'đúng tại Nyquist: biên độ phụ thuộc pha'] :
+        ['ALIASED: the samples cannot be told apart from the lower frequency', 'CHỒNG PHỔ: các mẫu không phân biệt được với tần số thấp']]]));
+    ui.export('sampling.csv', ['n', 'time_s', 'x'], rec.map((y, n) => [n, n / v.fs, y]));
+  },
+  tasks: [
+    ['Keep fₛ = 1000 Hz. Find two different values of f above 500 Hz that both look like 100 Hz.', 'Giữ fₛ = 1000 Hz. Tìm hai giá trị f khác nhau trên 500 Hz đều trông giống 100 Hz.',
+      'For example 900 Hz and 1100 Hz (also 1900 Hz): every f = k·1000 ± 100.', 'Ví dụ 900 Hz và 1100 Hz (cả 1900 Hz): mọi f = k·1000 ± 100.'],
+    ['Set f = 700, fₛ = 1000 and phase 60°. Compare the phase of the dashed curve with the original.', 'Đặt f = 700, fₛ = 1000, pha 60°. So pha của đường đứt nét với tín hiệu gốc.',
+      'The alias is cos(2π·300t − 60°): when f − k fₛ is negative the phase changes sign.', 'Tần số chồng là cos(2π·300t − 60°): khi f − k fₛ âm thì pha đổi dấu.'],
+    ['What is the smallest sampling rate that shows f = 700 Hz without aliasing?', 'Tần số lấy mẫu nhỏ nhất nào thể hiện f = 700 Hz mà không chồng phổ?',
+      'Anything strictly above 1400 Hz. In practice an analogue anti-aliasing filter and some margin are needed.', 'Mọi giá trị lớn hơn hẳn 1400 Hz. Thực tế cần bộ lọc tương tự chống chồng phổ và một khoảng dự phòng.']],
+  quiz: [
+    { q: ['Can aliasing be removed by digital filtering after sampling?', 'Có thể khử chồng phổ bằng lọc số sau khi đã lấy mẫu không?'],
+      o: [['No: the two frequencies give identical samples', 'Không: hai tần số cho các mẫu y hệt'], ['Yes, with a sharp high-order low-pass', 'Được, dùng bộ lọc thông thấp bậc cao'], ['Yes, by zero-padding before the DFT', 'Được, bằng chèn số 0 trước khi tính DFT'], ['Yes, by applying a Hann window first', 'Được, bằng cách nhân cửa sổ Hann trước']], c: 0,
+      why: ['The information that distinguished them is lost at sampling, so the low-pass must act before the ADC.', 'Thông tin phân biệt chúng đã mất khi lấy mẫu, nên bộ lọc thông thấp phải đặt trước ADC.'] },
+    { q: ['f = 1270 Hz is sampled at 500 Hz. Apparent frequency?', 'f = 1270 Hz lấy mẫu ở 500 Hz. Tần số biểu kiến?'],
+      o: ['270 Hz', '230 Hz', '20 Hz', '130 Hz'], c: 1, why: ['1270 − 3·500 = −230, so 230 Hz.', '1270 − 3·500 = −230, tức 230 Hz.'] }],
+  ref: (() => {
+    const s = (f, fs, N) => DSP.spectrum(Array.from({ length: N }, (_, n) => Math.cos(2 * Math.PI * f * n / fs)), fs);
+    const peak = S => S.f[S.amp.indexOf(Math.max(...S.amp))];
+    return [
+      ['apparent f, 700 Hz at 1000 Hz', 'tần số biểu kiến, 700 Hz ở 1000 Hz', REF.sampling.alias, () => peak(s(700, 1000, 1000))],
+      ['apparent f, 1270 Hz at 500 Hz', 'tần số biểu kiến, 1270 Hz ở 500 Hz', REF.sampling.alias2, () => peak(s(1270, 500, 500))],
+      ['sample x[3] of the 700 Hz cosine', 'mẫu x[3] của cosin 700 Hz', REF.sampling.x3, () => Math.cos(2 * Math.PI * 700 * 3 / 1000)],
+      ['max |x700 − x300| over 1000 samples', 'max |x700 − x300| trên 1000 mẫu', REF.sampling.diff, () => Math.max(...Array.from({ length: 1000 }, (_, n) => Math.abs(Math.cos(1.4 * Math.PI * n) - Math.cos(0.6 * Math.PI * n))))]];
+  })(),
+  python: `import numpy as np
+
+fs, f, N = 1000, 700, 1000
+n = np.arange(N)
+x = np.cos(2 * np.pi * f * n / fs)
+X = np.abs(np.fft.rfft(x))
+print(np.argmax(X) * fs / N)                        # 300.0
+print(abs(f - round(f / fs) * fs))                  # folding formula
+print(np.abs(x - np.cos(2 * np.pi * 300 * n / fs)).max())   # ~0`,
+  limits: [
+    ['Sampling is ideal: no quantisation, no jitter, no sample-and-hold. A real converter needs an analogue anti-aliasing filter.', 'Lấy mẫu lý tưởng: không lượng tử hoá, không jitter, không giữ mẫu. Bộ chuyển đổi thật cần lọc tương tự chống chồng phổ.'],
+    ['Only a single cosine is used; a broadband signal folds every band above fₛ/2 onto the base band at once.', 'Chỉ dùng một cosin; tín hiệu dải rộng sẽ gập mọi dải trên fₛ/2 về dải gốc cùng lúc.']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

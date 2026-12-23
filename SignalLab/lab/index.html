@@ -1,0 +1,36 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab &middot; SignalLab &middot; AE2.019</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The labs need JavaScript. / Các thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script>
+<script>
+(function () {
+  const { T, P, frame } = LAB;
+  frame();
+  const labs = [
+    ['waves', 'M01', 'Waves, phase, RMS and dB', 'Ghép sóng, pha, RMS và dB'],
+    ['sampling', 'M02', 'Sampling and aliasing', 'Lấy mẫu và chồng phổ'],
+    ['convolution', 'M02', 'Convolution step by step', 'Tích chập từng bước'],
+    ['dft', 'M03', 'DFT bins, windows, leakage, zero padding', 'Bin DFT, cửa sổ, rò phổ, chèn số 0'],
+    ['spectrogram', 'M03', 'Spectrogram', 'Phổ thời gian-tần số'],
+    ['polezero', 'M04', 'Poles, zeros and frequency response', 'Cực, zero và đáp ứng tần số'],
+    ['filters', 'M05', 'FIR, IIR, moving average, median', 'Bộ lọc FIR, IIR, trung bình trượt, median'],
+    ['random', 'M06', 'PSD, Welch, correlation, coherence', 'PSD, Welch, tương quan, coherence'],
+    ['pixels', 'M07', 'Pixels, bit depth, histogram, threshold', 'Pixel, số bit, histogram, ngưỡng'],
+    ['imageops', 'M08', 'Affine transforms, clipping, compression', 'Biến đổi affine, cắt ngưỡng, nén'],
+    ['dft2', 'M09', '2-D DFT and Haar wavelet', 'DFT 2D và wavelet Haar'],
+    ['imagefilter', 'M10', 'Image filtering and padding', 'Lọc ảnh và padding'],
+    ['detection', 'M11', 'IoU, NMS, precision and recall', 'IoU, NMS, precision và recall']];
+  const card = (href, head, en, vi) => '<a class="card" href="' + href + '"><b>' + head + '</b><span class="l-en">' + en + '</span><span class="l-vi">' + vi + '</span></a>';
+  document.getElementById('app').innerHTML = '<p class="muted"><a href="../index.html">SignalLab</a> &rsaquo; Lab</p><h1>' + T('Lab', 'Thí nghiệm') + '</h1>' +
+    P(['Self-study experiments that run in your browser. Each one asks for a prediction first, then lets you change parameters, and ends with tasks, a self-check, matching Python code and reference values computed with NumPy/SciPy.',
+      'Các thí nghiệm tự luyện chạy ngay trên trình duyệt. Mỗi bài yêu cầu dự đoán trước, rồi cho đổi tham số, kèm nhiệm vụ, câu tự kiểm tra, mã Python tương ứng và giá trị tham chiếu tính bằng NumPy/SciPy.']) +
+    P(['These activities are extra self-study material; the official course outline has lecture hours only.', 'Đây là hoạt động tự luyện bổ sung; đề cương chính thức chỉ có giờ lý thuyết.']) +
+    '<div class="cards">' + labs.map(l => card(l[0] + '.html', l[1], l[2], l[3])).join('') +
+    card('../analyser/index.html', 'Analyser', 'Paste numbers or open your own CSV or image; nothing is uploaded', 'Dán số hoặc mở tệp CSV, ảnh của bạn; không gửi đi đâu') + '</div>';
+})();
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

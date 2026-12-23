@@ -1,0 +1,77 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M01 &middot; Waves, RMS and dB / Sóng, RMS và dB &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M01', title: ['Adding sinusoids: phase, RMS, power, dB', 'Ghép sóng sin: pha, RMS, công suất, dB'],
+  lesson: ['../lectures/L01.html', ['Theory: lecture L01', 'Lý thuyết: bài giảng L01']],
+  intro: ['Two sinusoids are added. Watch the waveform, its spectrum and its RMS value change. Record: 1 s at 1000 samples per second.',
+    'Cộng hai tín hiệu sin. Quan sát dạng sóng, phổ và giá trị RMS thay đổi. Bản ghi dài 1 s với 1000 mẫu mỗi giây.'],
+  predict: [
+    { q: ['Amplitudes 2 and 1, different integer frequencies. RMS of the sum?', 'Biên độ 2 và 1, hai tần số nguyên khác nhau. RMS của tổng bằng bao nhiêu?'],
+      o: ['3/√2 ≈ 2.12', '√2.5 ≈ 1.58', '1.5/√2 ≈ 1.06', '√5 ≈ 2.24'], c: 1, why: ['Sinusoids of different frequency are orthogonal over the record, so powers add: 2²/2 + 1²/2 = 2.5.', 'Hai sin khác tần số trực giao trên bản ghi nên công suất cộng nhau: 2²/2 + 1²/2 = 2,5.'] },
+    { q: ['Both at 5 Hz, amplitudes 1 and 1, phase difference 180°. RMS of the sum?', 'Cùng 5 Hz, biên độ 1 và 1, lệch pha 180°. RMS của tổng?'],
+      o: ['√2', '1', '0.707', '0'], c: 3, why: ['At the same frequency the phase decides: opposite signals cancel sample by sample.', 'Khi cùng tần số, pha quyết định: hai tín hiệu ngược pha triệt tiêu nhau từng mẫu.'] }],
+  controls: [
+    { id: 'a1', type: 'range', label: ['Amplitude A1', 'Biên độ A1'], min: 0, max: 5, step: 0.1, value: 2 },
+    { id: 'f1', type: 'range', label: ['Frequency f1 (Hz)', 'Tần số f1 (Hz)'], min: 1, max: 100, value: 5 },
+    { id: 'p1', type: 'range', label: ['Phase φ1 (degrees)', 'Pha φ1 (độ)'], min: -180, max: 180, value: 0 },
+    { id: 'a2', type: 'range', label: ['Amplitude A2', 'Biên độ A2'], min: 0, max: 5, step: 0.1, value: 1 },
+    { id: 'f2', type: 'range', label: ['Frequency f2 (Hz)', 'Tần số f2 (Hz)'], min: 1, max: 100, value: 12 },
+    { id: 'p2', type: 'range', label: ['Phase φ2 (degrees)', 'Pha φ2 (độ)'], min: -180, max: 180, value: 60 }],
+  figures: [
+    { id: 't', title: ['Time domain (1 s)', 'Miền thời gian (1 s)'], x: ['time (s)', 'thời gian (s)'], y: ['amplitude', 'biên độ'], cap: ['The dashed lines are ±RMS of the sum.', 'Hai đường đứt là ±RMS của tổng.'] },
+    { id: 's', title: ['One-sided amplitude spectrum', 'Phổ biên độ một phía'], x: ['frequency (Hz)', 'tần số (Hz)'], y: ['peak amplitude', 'biên độ đỉnh'] }],
+  run(v, ui) {
+    const t = [], x1 = [], x2 = [], x = [];
+    for (let n = 0; n < 1000; n++) {
+      const s = n / 1000; t.push(s);
+      x1.push(v.a1 * Math.sin(2 * Math.PI * v.f1 * s + v.p1 * Math.PI / 180));
+      x2.push(v.a2 * Math.sin(2 * Math.PI * v.f2 * s + v.p2 * Math.PI / 180));
+      x.push(x1[n] + x2[n]);
+    }
+    const st = DSP.stats(x), R = st.rms < 1e-9 ? 0 : st.rms;
+    ui.plot('t', { series: [{ x: t, y: x1, name: ['component 1', 'thành phần 1'], color: '#1f8a4c', width: 1 },
+      { x: t, y: x2, name: ['component 2', 'thành phần 2'], color: '#b36b00', width: 1 },
+      { x: t, y: x, name: ['sum', 'tổng'], color: '#273896' },
+      { x: [0, 1], y: [R, R], color: '#ED1C24', dash: [5, 4] }, { x: [0, 1], y: [-R, -R], color: '#ED1C24', dash: [5, 4] }] });
+    const S = DSP.spectrum(x, 1000);
+    ui.plot('s', { xr: [0, 110], series: [{ x: S.f, y: S.amp, type: 'stem', label: 'A' }] });
+    const db = v.a1 > 0 && v.a2 > 0 ? LAB.fmt(DSP.db(v.a1 / v.a2), 2) + ' dB' : LAB.T('not defined (zero amplitude)', 'không xác định (biên độ bằng 0)');
+    ui.out(LAB.table(null, [
+      ['RMS', R], [['Mean power (RMS²)', 'Công suất trung bình (RMS²)'], R * R], [['Peak |x|', 'Đỉnh |x|'], st.peak],
+      [['Crest factor peak/RMS', 'Hệ số đỉnh peak/RMS'], R ? st.peak / R : NaN],
+      ['20 log10(A1/A2)', db], [['Energy of the 1000 samples', 'Năng lượng của 1000 mẫu'], R ? st.energy : 0]]));
+    ui.export('waves.csv', ['t_s', 'x1', 'x2', 'x'], t.map((s, i) => [s, x1[i], x2[i], x[i]]));
+  },
+  tasks: [
+    ['Set f2 = f1 = 5 Hz, A1 = A2 = 1. Find the phase difference that gives RMS = 1.', 'Đặt f2 = f1 = 5 Hz, A1 = A2 = 1. Tìm độ lệch pha cho RMS = 1.', '±90°: RMS = √(1/2 + 1/2) = 1. In general RMS² = (A1² + A2² + 2·A1·A2·cos Δφ)/2.', '±90°: RMS = √(1/2 + 1/2) = 1. Tổng quát RMS² = (A1² + A2² + 2·A1·A2·cos Δφ)/2.'],
+    ['Double A1 with A2 = 0. By how many dB does the power rise?', 'Đặt A2 = 0 rồi tăng gấp đôi A1. Công suất tăng bao nhiêu dB?', 'Power ×4, so 10 log10 4 = 20 log10 2 = 6.02 dB.', 'Công suất ×4, nên 10 log10 4 = 20 log10 2 = 6,02 dB.']],
+  quiz: [
+    { q: ['Which formula gives dB for a ratio of two powers?', 'Công thức dB nào dùng cho tỉ số hai công suất?'], o: ['10 log10(P1/P2)', '20 log10(P1/P2)', 'log2(P1/P2)', '10 ln(P1/P2)'], c: 0,
+      why: ['20 log10 applies to amplitude ratios when the impedance is the same.', '20 log10 dùng cho tỉ số biên độ khi trở kháng như nhau.'] },
+    { q: ['RMS of a single sinusoid of peak amplitude A (whole periods)?', 'RMS của một sin biên độ đỉnh A (đủ số chu kỳ)?'], o: ['A', 'A/2', 'A²/2', 'A/√2'], c: 3,
+      why: ['The mean of sin² over whole periods is 1/2.', 'Trung bình của sin² trên số nguyên chu kỳ là 1/2.'] }],
+  ref: (() => {
+    const x = Array.from({ length: 1000 }, (_, n) => 2 * Math.sin(2 * Math.PI * 5 * n / 1000) + Math.sin(2 * Math.PI * 12 * n / 1000 + Math.PI / 3));
+    return [['RMS', 'RMS', REF.waves.rms, () => DSP.stats(x).rms], ['mean power', 'công suất trung bình', REF.waves.power, () => DSP.stats(x).power],
+      ['peak |x|', 'đỉnh |x|', REF.waves.peak, () => DSP.stats(x).peak], ['20 log10(2/1)', '20 log10(2/1)', REF.waves.db, () => DSP.db(2)]];
+  })(),
+  python: `import numpy as np
+
+fs = 1000
+t = np.arange(1000) / fs
+x = 2 * np.sin(2*np.pi*5*t) + np.sin(2*np.pi*12*t + np.pi/3)
+print(np.sqrt(np.mean(x**2)), np.mean(x**2), np.abs(x).max())
+print(20 * np.log10(2 / 1))`,
+  limits: [
+    ['The record is exactly 1 s, so integer frequencies complete whole periods. With other durations RMS and the spectrum depend on where the record is cut.', 'Bản ghi đúng 1 s nên tần số nguyên có đủ số chu kỳ. Với độ dài khác, RMS và phổ phụ thuộc vào chỗ cắt bản ghi.'],
+    ['Signals are noise-free and synthetic.', 'Tín hiệu tổng hợp, không có nhiễu.']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

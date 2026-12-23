@@ -1,0 +1,87 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M03 &middot; DFT, windows and leakage / DFT, cửa sổ và rò phổ &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M03', title: ['DFT bins, windows, leakage and zero padding', 'Bin DFT, cửa sổ, rò phổ và chèn số 0'],
+  lesson: ['../lectures/L03.html', ['Theory: lecture L03', 'Lý thuyết: bài giảng L03']],
+  intro: ['Convention: X[k] = Σ x[n]·e<sup>−j2πkn/N</sup>, and 1/N sits in the inverse. The one-sided amplitude is |X[k]|/Σw, doubled except at DC and Nyquist.',
+    'Quy ước: X[k] = Σ x[n]·e<sup>−j2πkn/N</sup>, hệ số 1/N nằm ở biến đổi ngược. Biên độ một phía là |X[k]|/Σw, nhân đôi trừ DC và Nyquist.'],
+  predict: [
+    { q: ['N = 1000, fₛ = 1000 Hz, cosine of amplitude 2 at 50.5 Hz, rectangular window. Height of the highest bin?', 'N = 1000, fₛ = 1000 Hz, cosin biên độ 2 tại 50,5 Hz, cửa sổ chữ nhật. Bin cao nhất bằng bao nhiêu?'],
+      o: [['exactly 2', 'đúng bằng 2'], ['about 1.27', 'khoảng 1,27'], ['about 0.5', 'khoảng 0,5'], ['exactly 4', 'đúng bằng 4']], c: 1,
+      why: ['The tone falls half way between two bins; the rectangular window then shows 2/π of each side: 2·0.637 ≈ 1.27.', 'Tần số rơi giữa hai bin; cửa sổ chữ nhật chỉ còn 2/π ở mỗi bên: 2·0,637 ≈ 1,27.'] },
+    { q: ['Does zero padding improve the ability to separate two close tones?', 'Chèn số 0 có giúp tách hai tần số sát nhau tốt hơn không?'],
+      o: [['Yes, finer in proportion to the padding length', 'Có, mịn hơn theo tỉ lệ với số 0 chèn thêm'], ['Yes, but only when a Hann window is applied too', 'Có, nhưng chỉ khi dùng kèm cửa sổ Hann'], ['No, it only samples the same curve more densely', 'Không, chỉ lấy mẫu dày hơn trên cùng đường cong'], ['No, it destroys the spectrum', 'Không, nó làm hỏng phổ']], c: 2,
+      why: ['Resolution is set by the length of the measured record, not by nfft.', 'Độ phân giải do độ dài bản ghi đo được quyết định, không phải nfft.'] }],
+  controls: [
+    { id: 'a1', type: 'range', label: ['Tone 1 amplitude', 'Biên độ âm 1'], min: 0, max: 5, step: 0.1, value: 2 },
+    { id: 'f1', type: 'range', label: ['Tone 1 frequency (Hz)', 'Tần số âm 1 (Hz)'], min: 0, max: 500, step: 0.1, value: 50.5 },
+    { id: 'a2', type: 'range', label: ['Tone 2 amplitude', 'Biên độ âm 2'], min: 0, max: 5, step: 0.01, value: 0 },
+    { id: 'f2', type: 'range', label: ['Tone 2 frequency (Hz)', 'Tần số âm 2 (Hz)'], min: 0, max: 500, step: 0.1, value: 58 },
+    { id: 'sg', type: 'range', label: ['Noise standard deviation (seed 1)', 'Độ lệch chuẩn nhiễu (seed 1)'], min: 0, max: 2, step: 0.05, value: 0 },
+    { id: 'N', type: 'range', label: ['Record length N (fₛ = 1000 Hz)', 'Số mẫu N (fₛ = 1000 Hz)'], min: 8, max: 2000, value: 1000 },
+    { id: 'win', type: 'radio', label: ['Window', 'Cửa sổ'], value: 'rect', options: [['rect', 'rectangular', 'chữ nhật'], ['hann', 'Hann'], ['hamming', 'Hamming'], ['blackman', 'Blackman']] },
+    { id: 'pad', type: 'radio', label: ['Zero padding: nfft =', 'Chèn số 0: nfft ='], value: '1', options: [['1', 'N'], ['4', '4N'], ['16', '16N']] },
+    { id: 'db', type: 'check', label: ['Decibel scale', 'Thang decibel'], value: false }],
+  figures: [
+    { id: 't', title: ['Record and windowed record', 'Bản ghi và bản ghi sau cửa sổ'], x: ['sample n', 'mẫu n'] },
+    { id: 's', title: ['One-sided amplitude spectrum', 'Phổ biên độ một phía'], x: ['frequency (Hz)', 'tần số (Hz)'], y: ['amplitude (or dB re 1)', 'biên độ (hoặc dB so với 1)'] }],
+  run(v, ui) {
+    const g = DSP.rng(1), x = [], n = [];
+    for (let i = 0; i < v.N; i++) { n.push(i); x.push(v.a1 * Math.cos(2 * Math.PI * v.f1 * i / 1000) + v.a2 * Math.cos(2 * Math.PI * v.f2 * i / 1000) + v.sg * g.normal()); }
+    const w = DSP.window(v.win, v.N), nfft = v.N * +v.pad, S = DSP.spectrum(x, 1000, v.win, nfft), B = DSP.spectrum(x, 1000, v.win);
+    const tr = a => v.db ? Array.from(a, q => Math.max(-100, DSP.db(q))) : Array.from(a);
+    ui.plot('t', { series: [{ x: n, y: x, name: ['x[n]', 'x[n]'], color: '#8a93a8', width: 1 },
+      { x: n, y: x.map((q, i) => q * w[i]), name: ['x[n]·w[n]', 'x[n]·w[n]'], color: '#273896' }] });
+    ui.plot('s', { xr: [0, 500], yr: v.db ? [-100, 20] : null, series: [
+      { x: S.f, y: tr(S.amp), name: ['spectrum with nfft', 'phổ với nfft'], color: '#8a93a8', width: 1.2 },
+      { x: B.f, y: tr(B.amp), name: ['N-point bins', 'các bin N điểm'], color: '#273896', type: 'dots' }] });
+    const X = DSP.dft(x), back = DSP.idft(X.re, X.im);
+    let e1 = 0, e2 = 0, err = 0, k = 0;
+    for (let i = 0; i < v.N; i++) { e1 += x[i] * x[i]; e2 += X.re[i] ** 2 + X.im[i] ** 2; err = Math.max(err, Math.abs(back.re[i] - x[i])); }
+    for (let i = 1; i < S.amp.length; i++) if (S.amp[i] > S.amp[k]) k = i;
+    ui.out(LAB.table(null, [
+      [['Bin spacing fₛ/N (Hz)', 'Khoảng cách bin fₛ/N (Hz)'], 1000 / v.N], [['Periods of tone 1 in the record', 'Số chu kỳ âm 1 trong bản ghi'], v.f1 * v.N / 1000],
+      [['Highest point of the spectrum', 'Điểm cao nhất của phổ'], LAB.fmt(S.amp[k]) + ' @ ' + LAB.fmt(S.f[k], 3) + ' Hz'],
+      [['RMS of x', 'RMS của x'], DSP.stats(x).rms], ['Σx² (Parseval)', e1], ['(1/N)·Σ|X|²', e2 / v.N],
+      [['Largest error of IDFT(DFT(x))', 'Sai số lớn nhất của IDFT(DFT(x))'], err < 1e-9 ? '< 1e-9' : err]]));
+    ui.export('spectrum.csv', ['f_Hz', 'amplitude'], Array.from(S.f, (f, i) => [f, S.amp[i]]));
+  },
+  tasks: [
+    ['Set f1 = 50 Hz. Why does the leakage vanish?', 'Đặt f1 = 50 Hz. Vì sao rò phổ biến mất?', '50 Hz completes 50 whole periods in 1 s, so it lies exactly on bin 50 and all other bins sample zeros of the window transform.', '50 Hz có đúng 50 chu kỳ trong 1 s nên nằm đúng bin 50, các bin khác rơi vào điểm không của phổ cửa sổ.'],
+    ['Add tone 2 with amplitude 0.02 at 58 Hz. Which window shows it on the dB scale?', 'Thêm âm 2 biên độ 0,02 tại 58 Hz. Cửa sổ nào cho thấy nó trên thang dB?', 'Hann or Blackman: their side lobes are far lower. With the rectangular window the leakage of tone 1 hides it.', 'Hann hoặc Blackman vì búp phụ thấp hơn nhiều. Với cửa sổ chữ nhật, rò phổ của âm 1 che mất nó.'],
+    ['Set N = 100 and two equal tones at 50 and 55 Hz. Can padding separate them?', 'Đặt N = 100, hai âm bằng nhau ở 50 và 55 Hz. Chèn số 0 có tách được không?', 'No. fₛ/N = 10 Hz, larger than the 5 Hz spacing; a longer record is needed.', 'Không. fₛ/N = 10 Hz lớn hơn khoảng cách 5 Hz; cần bản ghi dài hơn.']],
+  quiz: [
+    { q: ['fₛ = 8000 Hz, N = 1024. Frequency of bin 128?', 'fₛ = 8000 Hz, N = 1024. Tần số của bin 128?'], o: ['1000 Hz', '128 Hz', '2000 Hz', '500 Hz'], c: 0, why: ['k·fₛ/N = 128·8000/1024.', 'k·fₛ/N = 128·8000/1024.'] },
+    { q: ['What does a Hann window trade to reduce leakage?', 'Cửa sổ Hann đánh đổi gì để giảm rò phổ?'], o: [['a lower sampling rate', 'tần số lấy mẫu thấp hơn'], ['a shifted frequency axis', 'trục tần số bị lệch'], ['loss of the DC term', 'mất thành phần DC'], ['a wider main lobe', 'búp chính rộng hơn']], c: 3,
+      why: ['Its main lobe is twice as wide as that of the rectangular window.', 'Búp chính của nó rộng gấp đôi cửa sổ chữ nhật.'] }],
+  ref: (() => {
+    const x = f => Array.from({ length: 1000 }, (_, n) => 2 * Math.cos(2 * Math.PI * f * n / 1000));
+    return [['50 Hz, A = 2: amplitude at bin 50', '50 Hz, A = 2: biên độ tại bin 50', REF.dft.peak, () => DSP.spectrum(x(50), 1000).amp[50]],
+      ['RMS of that signal (√2)', 'RMS của tín hiệu đó (√2)', REF.dft.rms, () => DSP.stats(x(50)).rms],
+      ['50.5 Hz rectangular: bin 50', '50,5 Hz chữ nhật: bin 50', REF.dft.rect, () => DSP.spectrum(x(50.5), 1000).amp[50]],
+      ['50.5 Hz Hann: bin 50', '50,5 Hz Hann: bin 50', REF.dft.hann, () => DSP.spectrum(x(50.5), 1000, 'hann').amp[50]],
+      ['50.5 Hz, nfft = 4000: bin 202', '50,5 Hz, nfft = 4000: bin 202', REF.dft.pad, () => DSP.spectrum(x(50.5), 1000, 'rect', 4000).amp[202]]];
+  })(),
+  python: `import numpy as np
+from scipy.signal import get_window
+
+fs, N, nfft = 1000, 1000, 1000
+x = 2 * np.cos(2*np.pi*50.5*np.arange(N)/fs)
+w = get_window("boxcar", N)            # or "hann", "hamming", "blackman"
+A = np.abs(np.fft.rfft(x*w, nfft)) / w.sum()
+A[1:-1] *= 2                           # one-sided (even nfft)
+print(A[50], np.sqrt(np.mean(x**2)))
+print(np.max(np.abs(np.fft.ifft(np.fft.fft(x)) - x)))`,
+  limits: [
+    ['Windows are periodic (scipy get_window default), which differs slightly from numpy.hanning (symmetric).', 'Cửa sổ dạng tuần hoàn (mặc định của scipy get_window), hơi khác numpy.hanning (đối xứng).'],
+    ['The amplitude reading is valid for isolated tones; for noise use a power spectral density (see the random-signals lab).', 'Cách đọc biên độ đúng cho âm đơn tách biệt; với nhiễu hãy dùng mật độ phổ công suất (xem thí nghiệm tín hiệu ngẫu nhiên).']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

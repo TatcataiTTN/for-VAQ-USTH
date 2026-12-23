@@ -1,0 +1,89 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M06 &middot; PSD, Welch, correlation and coherence / PSD, Welch, tương quan và coherence &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M06', title: ['Random signals: PSD, Welch, correlation, coherence', 'Tín hiệu ngẫu nhiên: PSD, Welch, tương quan, coherence'],
+  lesson: ['../modules/m06.html', ['Theory: module M06', 'Lý thuyết: mô-đun M06']],
+  intro: ['A simulated accelerometer x (shaft line 25 Hz, mesh line 180 Hz, noise) and a second sensor y that receives x later, filtered and with its own noise. 4096 samples at 1000 Hz. All data are simulated.',
+    'Một gia tốc kế mô phỏng x (vạch trục 25 Hz, vạch ăn khớp 180 Hz, nhiễu) và cảm biến thứ hai y nhận x trễ hơn, bị lọc và có nhiễu riêng. 4096 mẫu ở 1000 Hz. Mọi dữ liệu đều mô phỏng.'],
+  predict: [
+    { q: ['More, shorter Welch segments from the same record. The PSD estimate…', 'Cùng bản ghi, chia Welch thành nhiều đoạn ngắn hơn. Ước lượng PSD sẽ…'],
+      o: [['is smoother but resolves less', 'mượt hơn nhưng phân giải kém hơn'], ['is rougher and resolves more', 'gồ ghề hơn, phân giải tốt hơn'], ['is smoother and resolves more', 'mượt hơn và phân giải tốt hơn'], ['does not change', 'không đổi']], c: 0,
+      why: ['Variance falls with the number of segments, while the bin spacing fₛ/L grows.', 'Phương sai giảm theo số đoạn, còn khoảng cách bin fₛ/L tăng.'] },
+    { q: ['Independent noise is added to y. Coherence between x and y…', 'Thêm nhiễu độc lập vào y. Coherence giữa x và y sẽ…'], o: [['rises towards 1', 'tăng về 1'], ['stays at 1', 'giữ nguyên 1'], ['becomes negative', 'thành số âm'], ['falls towards 0', 'giảm về 0']], c: 3,
+      why: ['Coherence is the fraction of output power linearly explained by the input.', 'Coherence là phần công suất ngõ ra được ngõ vào giải thích tuyến tính.'] }],
+  controls: [
+    { id: 'n1', type: 'range', label: ['Noise on x (std)', 'Nhiễu trên x (độ lệch chuẩn)'], min: 0, max: 3, step: 0.1, value: 1 },
+    { id: 'D', type: 'range', label: ['Delay from x to y (samples)', 'Độ trễ từ x đến y (mẫu)'], min: 0, max: 100, value: 23 },
+    { id: 'n2', type: 'range', label: ['Extra noise on y (std)', 'Nhiễu thêm trên y (độ lệch chuẩn)'], min: 0, max: 3, step: 0.1, value: 0.3 },
+    { id: 'L', type: 'radio', label: ['Segment length L', 'Độ dài đoạn L'], value: '256', options: [['64', '64'], ['128', '128'], ['256', '256'], ['512', '512'], ['1024', '1024']] },
+    { id: 'ov', type: 'radio', label: ['Overlap', 'Chồng lấp'], value: '50', options: [['0', '0 %'], ['50', '50 %']] },
+    { id: 'seed', type: 'range', label: ['Seed', 'Seed'], min: 1, max: 50, value: 3 }],
+  figures: [
+    { id: 't', title: ['First 0.5 s of x and y', '0,5 s đầu của x và y'], x: ['time (s)', 'thời gian (s)'] },
+    { id: 'p', title: ['Power spectral density of x (dB re 1/Hz)', 'Mật độ phổ công suất của x (dB so với 1/Hz)'], x: ['frequency (Hz)', 'tần số (Hz)'] },
+    { id: 'r', title: ['Cross-correlation of y with x', 'Tương quan chéo của y với x'], x: ['lag (samples)', 'độ trễ (mẫu)'] },
+    { id: 'c', title: ['Coherence', 'Coherence'], x: ['frequency (Hz)', 'tần số (Hz)'], cap: ['With a single segment coherence is identically 1 and means nothing.', 'Nếu chỉ có một đoạn thì coherence luôn bằng 1 và vô nghĩa.'] }],
+  run(v, ui) {
+    const g = DSP.rng(v.seed), N = 4096, x = [], t = [], y = [];
+    for (let n = 0; n < N; n++) { const s = n / 1000; t.push(s); x.push(Math.sin(2 * Math.PI * 25 * s) + 0.6 * Math.sin(2 * Math.PI * 180 * s + 1) + v.n1 * g.normal()); }
+    for (let n = 0; n < N; n++) y.push((n >= v.D ? 0.8 * x[n - v.D] : 0) + (n >= v.D + 1 ? 0.3 * x[n - v.D - 1] : 0) + v.n2 * g.normal());
+    const L = +v.L, ov = v.ov === '0' ? 0 : L / 2;
+    const w = DSP.welch(x, 1000, L, ov, 'hann'), one = DSP.welch(x, 1000, N, 0, 'rect'), c = DSP.coherence(x, y, 1000, L, ov, 'hann');
+    const dB = q => Array.from(q, p => Math.max(-60, DSP.db(p, true)));
+    ui.plot('t', { h: 180, series: [{ x: t.slice(0, 500), y: x.slice(0, 500), name: ['x', 'x'], color: '#273896', width: 1 }, { x: t.slice(0, 500), y: y.slice(0, 500), name: ['y', 'y'], color: '#ED1C24', width: 1 }] });
+    ui.plot('p', { xr: [0, 500], yr: [-50, 5], series: [{ x: one.f, y: dB(one.p), name: ['single periodogram', 'một periodogram'], color: '#c3c8d8', width: 1 }, { x: w.f, y: dB(w.p), name: ['Welch', 'Welch'], color: '#273896' }] });
+    const mx = x.reduce((a, b) => a + b, 0) / N, my = y.reduce((a, b) => a + b, 0) / N;
+    const xc = x.map(q => q - mx), yc = y.map(q => q - my), lags = [], R = [];
+    let best = -Infinity, lag = 0;
+    for (let l = -150; l <= 150; l++) {
+      let s = 0; for (let n = Math.max(0, -l); n < N && n + l < N; n++) s += yc[n + l] * xc[n];
+      s /= N; lags.push(l); R.push(s); if (s > best) { best = s; lag = l; }
+    }
+    ui.plot('r', { series: [{ x: lags, y: R, label: 'R' }], vlines: [{ x: v.D }] });
+    ui.plot('c', { xr: [0, 500], yr: [0, 1.05], series: [{ x: c.f, y: c.coh, label: 'γ²' }] });
+    let k = 0, area = 0;
+    for (let i = 0; i < w.p.length; i++) { area += w.p[i] * 1000 / L; if (w.p[i] > w.p[k]) k = i; }
+    ui.out(LAB.table(null, [
+      [['Segments averaged', 'Số đoạn được lấy trung bình'], w.segments], [['Bin spacing (Hz)', 'Khoảng cách bin (Hz)'], 1000 / L],
+      [['Highest PSD line (Hz)', 'Vạch PSD cao nhất (Hz)'], w.f[k]], [['Area under PSD ≈ mean square', 'Diện tích dưới PSD ≈ bình phương trung bình'], area],
+      [['Variance of x', 'Phương sai của x'], DSP.stats(x).variance], [['Lag of the correlation peak (samples)', 'Độ trễ tại đỉnh tương quan (mẫu)'], lag]]));
+    ui.export('psd_coherence.csv', ['f_Hz', 'psd_x', 'coherence'], Array.from(w.f, (f, i) => [f, w.p[i], c.coh[i]]));
+  },
+  tasks: [
+    ['Raise the noise on x to 3. Can you still see both lines in the single periodogram? In the Welch curve?', 'Tăng nhiễu trên x lên 3. Còn thấy hai vạch trong periodogram đơn không? Trong đường Welch thì sao?', 'The periodogram floor fluctuates by tens of dB; averaging with L = 256 keeps both lines visible above a smooth floor.', 'Sàn của periodogram dao động hàng chục dB; lấy trung bình với L = 256 giữ hai vạch nổi rõ trên nền mượt.'],
+    ['Change D. Where does the correlation peak move?', 'Đổi D. Đỉnh tương quan dời đến đâu?', 'To lag D (the red dashed line): this is how a propagation delay is measured. The periodic lines create secondary peaks.', 'Đến độ trễ D (đường đỏ đứt): đó là cách đo trễ truyền. Các vạch tuần hoàn tạo đỉnh phụ.'],
+    ['Choose L = 1024 with 0 % overlap and compare the coherence with L = 128.', 'Chọn L = 1024, chồng 0 % và so coherence với L = 128.', 'With only 4 segments coherence is noisy and biased upwards where the true value is low.', 'Chỉ có 4 đoạn nên coherence nhiễu và bị lệch lên ở nơi giá trị thật thấp.']],
+  quiz: [
+    { q: ['Unit of the PSD of an acceleration in m/s²?', 'Đơn vị PSD của gia tốc đo bằng m/s²?'], o: ['m/s²', '(m/s²)²', '(m/s²)/Hz', '(m/s²)²/Hz'], c: 3, why: ['It is power per unit frequency.', 'Là công suất trên một đơn vị tần số.'] },
+    { q: ['A spectral peak at the mesh frequency proves…', 'Một đỉnh phổ tại tần số ăn khớp chứng tỏ…'], o: [['that one gear tooth is broken', 'có một răng bánh răng bị gãy'], ['only that there is energy at that frequency', 'chỉ là có năng lượng ở tần số đó'], ['that a bearing is faulty', 'có một ổ lăn đang bị hỏng'], ['that the machine is safe', 'máy đang ở trạng thái an toàn']], c: 1, why: ['A healthy gear pair also has a mesh line; diagnosis needs baselines, trends and inspection.', 'Cặp bánh răng khỏe cũng có vạch ăn khớp; chẩn đoán cần mốc so sánh, xu hướng và kiểm tra thực tế.'] }],
+  ref: (() => {
+    const x = () => Array.from({ length: 4096 }, (_, n) => Math.sin(2 * Math.PI * 50 * n / 1000) + 0.5 * Math.sin(2 * Math.PI * 125 * n / 1000));
+    const w = () => DSP.welch(x(), 1000, 256), pk = () => { const s = w(); const i = s.p.indexOf(Math.max(...s.p)); return [s.f[i], s.p[i]]; };
+    const pulse = Array.from({ length: 400 }, (_, n) => Math.exp(-(((n - 100) / 8) ** 2))), del = pulse.map((_, n) => pulse[(n - 23 + 400) % 400]);
+    return [['Welch segments (N=4096, L=256)', 'số đoạn Welch (N=4096, L=256)', REF.random.segments, () => w().segments], ['PSD peak frequency (Hz)', 'tần số đỉnh PSD (Hz)', REF.random.peakf, () => pk()[0]],
+      ['PSD peak value', 'giá trị đỉnh PSD', REF.random.peakp, () => pk()[1]], ['area under PSD', 'diện tích dưới PSD', REF.random.area, () => { const s = w(); return s.p.reduce((a, b) => a + b, 0) * s.f[1]; }],
+      ['lag of a pulse delayed by 23', 'độ trễ của xung trễ 23', REF.random.lag, () => { const c = DSP.correlate(del, pulse); return c.lags[c.r.indexOf(Math.max(...c.r))]; }]];
+  })(),
+  python: `import numpy as np
+from scipy import signal
+
+fs = 1000
+x = np.random.default_rng(3).standard_normal(4096)
+y = np.roll(x, 23) + 0.3*np.random.default_rng(4).standard_normal(4096)
+f, Pxx = signal.welch(x, fs=fs, nperseg=256)          # Hann, 50 %, constant detrend
+f, C = signal.coherence(x, y, fs=fs, nperseg=256)
+r = np.correlate(y - y.mean(), x - x.mean(), "full")
+print(r.argmax() - (len(x) - 1))                      # lag`,
+  limits: [
+    ['The page uses its own seeded generator, so its noise differs from NumPy; the reference rows use noise-free signals.', 'Trang dùng bộ sinh số riêng theo seed nên nhiễu khác NumPy; các dòng tham chiếu dùng tín hiệu không nhiễu.'],
+    ['Stationarity is assumed. A machine that changes speed needs order tracking (module M06).', 'Giả thiết dừng. Máy đổi tốc độ cần phân tích theo bậc (order tracking, mô-đun M06).']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

@@ -1,0 +1,56 @@
+@charset "utf-8";
+/* Lab and Analyser pages. Frames use .labx (.lab is the EN/VI tag of lectures.css). */
+html[data-lang="both"] .bi>.l-vi{display:block;color:var(--muted)}
+html[data-lang="both"] .bi>.l-sep{display:none}
+html[data-lang="both"] h1 .l-sep,html[data-lang="both"] h2 .l-sep{display:none}
+html[data-lang="both"] h1 .l-en+.l-sep+.l-vi{display:block;font-size:.75em;color:var(--muted)}
+html[data-lang="both"] h2 .l-en+.l-sep+.l-vi{display:block;font-size:.82em;color:var(--muted)}
+.bi{margin:.45em 0}
+main.wrap{padding-top:16px}
+.labx{border:1px solid var(--border);border-top:4px solid var(--navy);border-radius:12px;background:#fff;padding:12px 14px;margin:14px 0;min-width:0}
+.labx h2{margin:2px 0 8px;font-size:1.15rem;color:var(--navy-dk)}
+.labx h3{margin:12px 0 4px;font-size:1rem;color:var(--navy-dk)}
+.ctl{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:8px 0;border:0;padding:0;min-width:0}
+.ctl>.ctlname{font-weight:700;font-size:.9rem;flex:0 1 230px}
+.ctl input[type=range]{flex:1 1 150px;max-width:360px;min-width:0}
+.ctl input[type=number]{width:6.5em;font:inherit;padding:3px 6px}
+.ctl label.opt1{display:inline-flex;gap:5px;align-items:baseline;border:1px solid var(--border);border-radius:8px;padding:3px 9px;font-size:.9rem;cursor:pointer}
+.ctl textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;padding:6px}
+.ctl input[type=text]{flex:1 1 180px;min-width:0;font:inherit;padding:4px 8px}
+.ctl input[type=file]{max-width:100%;font:inherit;font-size:.9rem}
+.laberr{background:#fdeceb;border:1px solid var(--badbg);border-radius:8px;padding:8px 12px;margin:8px 0;color:#7a1420}
+.laberr[hidden],.gate[hidden]{display:none}
+.gate{background:var(--warnbg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.results.gated{display:none}
+.labout{background:var(--code);border-radius:8px;padding:8px 12px;margin:8px 0;overflow-x:auto}
+.figs{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.figs.cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.fig{margin:0;min-width:0}
+.fig .ftitle{font-weight:700;font-size:.92rem}
+.fig .yl,.fig .xl{font-size:.8rem;color:var(--muted)}
+.fig .xl{text-align:right}
+.fig canvas{display:block;width:100%;background:#fff;border:1px solid var(--border);border-radius:8px;touch-action:pan-y}
+.fig canvas.pix{image-rendering:pixelated;height:auto;max-width:420px;cursor:crosshair}
+.fig figcaption{font-size:.86rem;color:var(--muted);margin-top:4px}
+.readout{font:12px/1.4 ui-monospace,Menlo,monospace;min-height:1.4em;color:var(--navy-dk);overflow-wrap:anywhere}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.84rem;margin:2px 0}
+.keys label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.keys i{display:inline-block;width:16px;height:4px}
+.tw{overflow-x:auto;margin:8px 0}
+.tw table{border-collapse:collapse;font-size:.88rem;background:#fff}
+.tw th,.tw td{border:1px solid var(--border);padding:4px 8px;text-align:left;vertical-align:top}
+.tw th{background:var(--code)}
+.tw td.num{font-family:ui-monospace,Menlo,monospace;text-align:right;white-space:nowrap}
+pre.code{background:#11172e;color:#eef1ff;border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:.8rem;line-height:1.45}
+details.sol{margin:8px 0}details.sol summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.selfcheck .opt.correct::after{content:"  \2713";font-weight:800;color:var(--okbg)}
+.selfcheck .opt.wrong::after{content:"  \2715";font-weight:800;color:var(--badbg)}
+.selfcheck .verdict.ok::before{content:"✓ Correct · Đúng"}
+.selfcheck .verdict.bad::before{content:"✕ Not correct · Chưa đúng"}
+html[data-lang="en"] .selfcheck .verdict.ok::before{content:"✓ Correct"}
+html[data-lang="en"] .selfcheck .verdict.bad::before{content:"✕ Not correct"}
+html[data-lang="vi"] .selfcheck .verdict.ok::before{content:"✓ Đúng"}
+html[data-lang="vi"] .selfcheck .verdict.bad::before{content:"✕ Chưa đúng"}
+table.kern input{width:3.6em;font:inherit;text-align:center}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+@media print{.gate,.ctl,.tabs{display:none}.results.gated{display:block}pre.code{white-space:pre-wrap;background:#fff;color:#000;border:1px solid #999}}

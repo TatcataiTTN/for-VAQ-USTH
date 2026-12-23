@@ -1,0 +1,88 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M09 &middot; 2-D DFT and Haar wavelet / DFT 2D và wavelet Haar &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/img.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M09', title: ['2-D DFT, frequency filtering and Haar wavelet', 'DFT 2D, lọc miền tần số và wavelet Haar'],
+  lesson: ['../modules/m09.html', ['Theory: module M09', 'Lý thuyết: mô-đun M09']],
+  intro: ['64×64 test images. The forward 2-D DFT is unscaled and the inverse carries 1/(MN). Spectra are shown as log(1 + |F|). Haar is orthonormal, as pywt "haar" with periodization.',
+    'Ảnh thử 64×64. DFT 2D thuận không chia, biến đổi ngược chia 1/(MN). Phổ hiển thị theo log(1 + |F|). Haar trực chuẩn, giống pywt "haar" với periodization.'],
+  cols: true,
+  predict: [
+    { q: ['Vertical stripes (brightness varies from left to right). Where are the two peaks in the centred spectrum?', 'Sọc đứng (độ sáng đổi từ trái sang phải). Hai đỉnh trong phổ đã dịch tâm nằm ở đâu?'],
+      o: [['above and below the centre', 'phía trên và dưới tâm'], ['left and right of the centre', 'bên trái và phải tâm'], ['in the four corners', 'ở bốn góc'], ['only at the centre', 'chỉ ở tâm']], c: 1,
+      why: ['The variation is along the column index, so the frequency is non-zero in the horizontal direction only.', 'Biến thiên theo chỉ số cột nên chỉ có tần số khác 0 theo phương ngang.'] },
+    { q: ['Keep only the low frequencies of a sharp square. The result…', 'Chỉ giữ tần số thấp của một hình vuông sắc nét. Kết quả…'], o: [['looks the same as the input', 'trông y như ảnh gốc'], ['becomes brighter all over', 'sáng lên trên toàn ảnh'], ['is blurred and ripples near edges', 'bị nhoè và gợn sóng gần mép'], ['is rotated about its centre', 'bị xoay quanh tâm ảnh']], c: 2,
+      why: ['Edges need high frequencies; an ideal (sharp) cut also causes ringing.', 'Mép cần tần số cao; cắt lý tưởng (dốc đứng) còn gây gợn (ringing).'] }],
+  controls: [
+    { id: 'img', type: 'radio', label: ['Image', 'Ảnh'], value: 'noisy', options: [['square', 'square', 'hình vuông'], ['stripes', 'stripes', 'sọc'], ['noisy', 'square + stripes', 'hình vuông + sọc']] },
+    { id: 'kx', type: 'range', label: ['Stripe frequency across columns (cycles per image)', 'Tần số sọc theo cột (chu kỳ trên ảnh)'], min: -20, max: 20, value: 8 },
+    { id: 'ky', type: 'range', label: ['Stripe frequency down rows', 'Tần số sọc theo hàng'], min: -20, max: 20, value: 4 },
+    { id: 'shift', type: 'check', label: ['fftshift (zero frequency in the centre)', 'fftshift (tần số 0 ở giữa)'], value: true },
+    { id: 'flt', type: 'radio', label: ['Frequency filter', 'Lọc tần số'], value: 'notch', options: [['none', 'none', 'không'], ['low', 'ideal low-pass', 'thông thấp lý tưởng'], ['high', 'ideal high-pass', 'thông cao lý tưởng'], ['notch', 'notch at the stripes', 'notch đúng sọc']] },
+    { id: 'R', type: 'range', label: ['Cut-off or notch radius', 'Bán kính cắt hoặc notch'], min: 0, max: 32, value: 2 },
+    { id: 'lv', type: 'range', label: ['Haar levels', 'Số mức Haar'], min: 1, max: 4, value: 2 },
+    { id: 'T', type: 'range', label: ['Zero Haar coefficients with magnitude below', 'Bỏ hệ số Haar có độ lớn nhỏ hơn'], min: 0, max: 300, value: 0 }],
+  figures: [{ id: 'a', title: ['Image', 'Ảnh'] }, { id: 's', title: ['Log magnitude spectrum', 'Phổ biên độ (log)'] }, { id: 'f', title: ['After the frequency filter', 'Sau lọc tần số'] },
+    { id: 'w', title: ['Haar coefficients of the image', 'Hệ số Haar của ảnh'], cap: ['Details are shown with mid-grey = 0.', 'Hệ số chi tiết hiển thị với xám giữa = 0.'] }, { id: 'r', title: ['Reconstructed after thresholding', 'Tái tạo sau khi bỏ hệ số'] }],
+  run(v, ui) {
+    const N = 64, a = IMG.make(N, N);
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const sq = (r >= 20 && r < 44 && c >= 16 && c < 48) ? 100 : 0, st = 40 * Math.cos(2 * Math.PI * (v.kx * c + v.ky * r) / N);
+      a.d[r * N + c] = v.img === 'square' ? 60 + sq : v.img === 'stripes' ? 128 + 2 * st : 60 + sq + st;
+    }
+    const F = IMG.fft2(a.d, null, N, N), mag = F.re.map((q, i) => Math.log(1 + Math.hypot(q, F.im[i])));
+    const max = Math.max(...mag), view = IMG.make(N, N, v.shift ? IMG.fftshift(mag, N, N) : mag);
+    const re = Float64Array.from(F.re), im = Float64Array.from(F.im), signed = k => k < N / 2 ? k : k - N;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const ky = signed(r), kx = signed(c), d = Math.hypot(kx, ky);
+      const kill = v.flt === 'low' ? d > v.R : v.flt === 'high' ? d <= v.R : v.flt === 'notch' ? (d > 0 && (Math.hypot(kx - v.kx, ky - v.ky) <= v.R || Math.hypot(kx + v.kx, ky + v.ky) <= v.R)) : false;
+      if (kill) { re[r * N + c] = 0; im[r * N + c] = 0; }
+    }
+    const back = IMG.fft2(re, im, N, N, true), out = IMG.make(N, N, back.re);
+    const H = IMG.haar2(a, v.lv), low = N >> v.lv, H2 = IMG.map(H, q => Math.abs(q) < v.T ? 0 : q), rec = IMG.haar2(H2, v.lv, true);
+    const hview = IMG.map(H, (q, i) => (i % N < low && Math.floor(i / N) < low) ? q / (1 << v.lv) : 128 + q);
+    ui.image('a', a); ui.image('s', view, { max }); ui.image('f', out, v.flt === 'high' ? { signed: true, max: 128 } : {});
+    ui.image('w', hview); ui.image('r', rec);
+    let kept = 0; for (const q of H2.d) if (Math.abs(q) > 1e-9) kept++;
+    ui.out(LAB.table(null, [
+      [['F(0,0) = sum of pixels', 'F(0,0) = tổng pixel'], F.re[0]], [['F(0,0)/(MN) = mean', 'F(0,0)/(MN) = trung bình'], F.re[0] / (N * N)],
+      [['|F| at the stripe frequency', '|F| tại tần số sọc'], Math.hypot(F.re[((v.ky + N) % N) * N + (v.kx + N) % N], F.im[((v.ky + N) % N) * N + (v.kx + N) % N])],
+      [['Non-zero Haar coefficients', 'Số hệ số Haar khác 0'], kept + ' / ' + N * N], [['PSNR of the Haar reconstruction (dB)', 'PSNR ảnh tái tạo Haar (dB)'], IMG.mse(a, rec) < 1e-12 ? Infinity : IMG.psnr(a, rec)]]));
+    ui.export('dft2_images.csv', ['row', 'col', 'image', 'filtered', 'haar_rec'], Array.from(a.d, (q, i) => [Math.floor(i / N), i % N, q.toFixed(4), out.d[i].toFixed(4), rec.d[i].toFixed(4)]));
+  },
+  tasks: [
+    ['With "square + stripes", find the smallest notch radius that removes the stripes.', 'Với "hình vuông + sọc", tìm bán kính notch nhỏ nhất xoá được sọc.', 'Radius 0: the stripes are a whole number of cycles, so they occupy exactly two bins. Non-integer stripes would leak (module M10).', 'Bán kính 0: sọc có số chu kỳ nguyên nên chỉ chiếm đúng hai bin. Sọc không nguyên sẽ rò phổ (mô-đun M10).'],
+    ['Untick fftshift. Where is the zero frequency now?', 'Bỏ fftshift. Tần số 0 nằm ở đâu?', 'At pixel [0, 0], the top-left corner; low frequencies wrap to all four corners.', 'Tại pixel [0, 0], góc trên trái; tần số thấp nằm ở cả bốn góc.'],
+    ['With the square alone, raise the Haar threshold. What is lost first?', 'Chỉ với hình vuông, tăng ngưỡng Haar. Cái gì mất trước?', 'The square edges sit on positions divisible by 4, so most details are already exactly zero; thresholding changes little until the coefficients themselves are reached. Try "square + stripes" to see stripe detail disappear first.', 'Mép hình vuông nằm ở vị trí chia hết cho 4 nên phần lớn chi tiết vốn bằng 0; ngưỡng ít ảnh hưởng cho đến khi chạm tới hệ số thật. Thử "hình vuông + sọc" để thấy chi tiết sọc mất trước.']],
+  quiz: [
+    { q: ['A 64×64 image has mean 100. F(0,0) equals…', 'Ảnh 64×64 có trung bình 100. F(0,0) bằng…'], o: ['100', '6 400', '409 600', '0'], c: 2, why: ['F(0,0) is the sum of all pixels: 64·64·100.', 'F(0,0) là tổng mọi pixel: 64·64·100.'] },
+    { q: ['One level of 2-D Haar gives how many subbands?', 'Một mức Haar 2D cho bao nhiêu dải con?'], o: ['4', '2', '3', '8'], c: 0, why: ['One approximation and three details (horizontal, vertical, diagonal).', 'Một xấp xỉ và ba chi tiết (ngang, dọc, chéo).'] }],
+  ref: (() => {
+    const g = IMG.make(64, 64); g.d.forEach((_, i) => { g.d[i] = 100 + 50 * Math.cos(2 * Math.PI * (4 * Math.floor(i / 64) + 8 * (i % 64)) / 64); });
+    const F = () => IMG.fft2(g.d, null, 64, 64);
+    return [['F(0,0)', 'F(0,0)', REF.dft2.dc, () => F().re[0]], ['|F| at row 4, column 8', '|F| tại hàng 4, cột 8', REF.dft2.peak, () => Math.hypot(F().re[4 * 64 + 8], F().im[4 * 64 + 8])],
+      ['Haar level 2: first approximation coefficient', 'Haar mức 2: hệ số xấp xỉ đầu', REF.dft2.ll, () => IMG.haar2(g, 2).d[0]], ['Haar reconstruction exact (1 = yes)', 'Tái tạo Haar chính xác (1 = đúng)', REF.dft2.rec, () => IMG.mse(g, IMG.haar2(IMG.haar2(g, 2), 2, true)) < 1e-18 ? 1 : 0]];
+  })(),
+  python: `import numpy as np
+import pywt
+
+m, n = np.mgrid[0:64, 0:64]
+g = 100 + 50*np.cos(2*np.pi*(4*m + 8*n)/64)
+F = np.fft.fft2(g)
+S = np.fft.fftshift(np.log1p(np.abs(F)))
+print(F[0, 0].real, abs(F[4, 8]))
+c = pywt.wavedec2(g, "haar", mode="periodization", level=2)
+rec = pywt.waverec2(c, "haar", mode="periodization")
+print(c[0][0, 0], np.abs(rec - g).max())`,
+  limits: [
+    ['No zero padding: frequency filtering here is circular, so effects wrap around the borders.', 'Không chèn số 0: lọc tần số ở đây là tích chập vòng nên hiệu ứng quấn qua biên.'],
+    ['Image sides must be powers of two for the Haar levels used.', 'Cạnh ảnh cần là luỹ thừa của 2 cho các mức Haar.']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

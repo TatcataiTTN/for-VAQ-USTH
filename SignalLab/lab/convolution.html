@@ -1,0 +1,92 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M02 &middot; Convolution step by step / Tích chập từng bước &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+const CV = {
+  module: 'M02', title: ['Convolution, one shift at a time', 'Tích chập, từng bước trượt'],
+  lesson: ['../lectures/L02.html', ['Theory: lecture L02', 'Lý thuyết: bài giảng L02']],
+  intro: ['y[n] = Σ<sub>k</sub> x[k]·h[n − k]. Flip h, shift it by n, multiply, add. Type your own sequences (up to 40 numbers, separated by spaces).',
+    'y[n] = Σ<sub>k</sub> x[k]·h[n − k]. Lật h, dịch đi n, nhân rồi cộng. Bạn gõ dãy riêng được (tối đa 40 số, cách nhau bằng dấu cách).'],
+  predict: [
+    { q: ['x = [1, 2, 3], h = [1, −1]. Full convolution?', 'x = [1, 2, 3], h = [1, −1]. Tích chập full bằng?'],
+      o: ['[1, 1, 1, −3]', '[1, −2, 3]', '[1, 3, 5, 3]', '[−1, −1, −1, 3]'], c: 0, why: ['It is a first difference; the last value −3 appears when h only overlaps x[2].', 'Đây là sai phân bậc một; giá trị cuối −3 xuất hiện khi h chỉ còn chồng lên x[2].'] },
+    { q: ['Lengths N = 5 and M = 3. Length of the full result?', 'Độ dài N = 5 và M = 3. Kết quả full dài bao nhiêu?'], o: ['5', '8', '3', '7'], c: 3, why: ['N + M − 1 = 7.', 'N + M − 1 = 7.'] }],
+  controls: [
+    { id: 'x', type: 'text', label: ['x[n]', 'x[n]'], value: '1 2 3' },
+    { id: 'h', type: 'text', label: ['h[n]', 'h[n]'], value: '1 -1' },
+    { id: 'op', type: 'radio', label: ['Operation', 'Phép toán'], value: 'conv', options: [['conv', 'convolution', 'tích chập'], ['corr', 'correlation (h not flipped)', 'tương quan (không lật h)']] },
+    { id: 'mode', type: 'radio', label: ['Output mode', 'Chế độ ngõ ra'], value: 'full', options: [['full', 'full'], ['same', 'same'], ['valid', 'valid']] },
+    { id: 'n', type: 'range', label: ['Step (index of the full result)', 'Bước (chỉ số trong kết quả full)'], min: 0, max: 3, value: 0 },
+    { id: 'prev', type: 'button', label: ['◀ Previous step', '◀ Bước trước'], action: a => { const c = a.values(); if (c.n > 0) a.set('n', c.n - 1); } },
+    { id: 'next', type: 'button', label: ['Next step ▶', 'Bước sau ▶'], action: a => { const c = a.values(), m = CV.controls[4].max; if (c.n < m) a.set('n', c.n + 1); } }],
+  figures: [
+    { id: 'a', title: ['x[k] and the shifted h', 'x[k] và h đã dịch'], x: ['k', 'k'] },
+    { id: 'p', title: ['Products at this shift', 'Các tích ở bước này'], x: ['k', 'k'] },
+    { id: 'y', title: ['Result so far', 'Kết quả đến bước này'], x: ['output index', 'chỉ số ngõ ra'] }],
+  run(v, ui, changed) {
+    const x = DSP.parseNumbers(v.x), h = DSP.parseNumbers(v.h);
+    DSP.need(x.length <= 40 && h.length <= 40, 'At most 40 numbers per sequence.', 'Mỗi dãy tối đa 40 số.');
+    const conv = v.op === 'conv', last = x.length + h.length - 2;
+    const n = Math.min(v.n, last), el = document.querySelector('.ctl[data-id="n"]');
+    CV.controls[4].max = last;
+    el.querySelectorAll('input').forEach(i => { i.max = last; });
+    ui.controls.set('n', n);
+    /* h as it sits under x at step n */
+    const hs = h.map((val, j) => ({ k: conv ? n - j : n - (h.length - 1) + j, val })).sort((a, b) => a.k - b.k);
+    const terms = hs.filter(t => t.k >= 0 && t.k < x.length).map(t => ({ k: t.k, x: x[t.k], h: t.val, p: x[t.k] * t.val }));
+    const full = conv ? Array.from(DSP.convolve(x, h)) : Array.from(DSP.correlate(x, h).r);
+    const start = v.mode === 'full' ? 0 : v.mode === 'same' ? Math.floor((Math.min(x.length, h.length) - 1) / 2) : Math.min(x.length, h.length) - 1;
+    const len = v.mode === 'full' ? full.length : v.mode === 'same' ? Math.max(x.length, h.length) : Math.max(x.length, h.length) - Math.min(x.length, h.length) + 1;
+    const out = conv ? Array.from(DSP.convolve(x, h, v.mode)) : full.slice(start, start + len);
+    const lo = Math.min(0, hs[0].k) - 0.5, hi = Math.max(x.length - 1, hs[hs.length - 1].k) + 0.5;
+    ui.plot('a', { intX: true, xr: [lo, hi], h: 200, series: [
+      { x: x.map((_, i) => i - 0.08), y: x, type: 'stem', name: ['x[k]', 'x[k]'], color: '#273896' },
+      { x: hs.map(t => t.k + 0.08), y: hs.map(t => t.val), type: 'stem', name: conv ? ['h[n−k] (flipped)', 'h[n−k] (đã lật)'] : ['h shifted', 'h đã dịch'], color: '#ED1C24' }] });
+    ui.plot('p', { intX: true, xr: [lo, hi], h: 160, series: [{ x: terms.map(t => t.k), y: terms.map(t => t.p), type: 'stem', color: '#1f8a4c', label: 'x·h' }] });
+    const idx = full.map((_, i) => i), shown = full.map((q, i) => i <= n ? q : NaN);
+    ui.plot('y', { intX: true, xr: [-0.5, full.length - 0.5], h: 200, series: [
+      { x: idx, y: full, type: 'ring', name: ['all of full', 'toàn bộ full'], color: '#8a93a8' },
+      { x: idx, y: shown, type: 'stem', name: ['computed', 'đã tính'], color: '#273896' },
+      { x: [n], y: [full[n]], type: 'ring', color: '#ED1C24' }] });
+    const f = q => LAB.fmt(q);
+    const sum = terms.map(t => '(' + f(t.x) + ')(' + f(t.h) + ')').join(' + ') || '0';
+    ui.out('<p><b>n = ' + n + (conv ? '' : ' &nbsp;(lag ' + (n - (h.length - 1)) + ')') + ':</b> ' + sum + ' = <b>' + f(full[n]) + '</b></p>' +
+      LAB.table(['k', 'x[k]', 'h', 'x·h'], terms.map(t => [t.k, t.x, t.h, t.p])) +
+      '<p><b>' + v.mode + '</b> (' + out.length + '): [' + out.map(f).join(', ') + ']</p>');
+    ui.export('convolution.csv', ['index', 'y_' + v.mode], out.map((q, i) => [i, q]));
+  },
+  tasks: [
+    ['Find h that delays x by two samples.', 'Tìm h làm trễ x đi hai mẫu.', 'h = [0, 0, 1].', 'h = [0, 0, 1].'],
+    ['Use h = 0.25 0.5 0.25 on x = 0 0 4 0 0. What is the effect?', 'Dùng h = 0.25 0.5 0.25 cho x = 0 0 4 0 0. Tác dụng gì?', 'The spike is spread to 1, 2, 1: a smoothing low-pass filter with unit DC gain.', 'Xung bị trải thành 1, 2, 1: bộ lọc thông thấp làm trơn, độ lợi DC bằng 1.'],
+    ['Switch to correlation. For which h are the two operations identical?', 'Chuyển sang tương quan. Với h nào hai phép cho cùng kết quả?', 'For a symmetric h, because flipping changes nothing.', 'Với h đối xứng, vì lật không làm thay đổi.']],
+  quiz: [
+    { q: ['The output of an LTI system for input x is…', 'Ngõ ra của hệ LTI với ngõ vào x là…'], o: [['x multiplied by h sample by sample', 'x nhân h từng mẫu'], ['x convolved with the impulse response', 'x chập với đáp ứng xung'], ['x correlated with itself', 'tự tương quan của x'], ['x added to h', 'x cộng h']], c: 1,
+      why: ['x is a sum of shifted impulses; linearity and time invariance turn each into a shifted copy of h.', 'x là tổng các xung đã dịch; tuyến tính và bất biến theo thời gian biến mỗi xung thành một bản h đã dịch.'] },
+    { q: ['Which mode keeps only positions where the two sequences overlap completely?', 'Chế độ nào chỉ giữ vị trí hai dãy chồng hoàn toàn?'], o: ['full', 'same', 'valid', 'circular'], c: 2,
+      why: ['valid has length max(N, M) − min(N, M) + 1.', 'valid dài max(N, M) − min(N, M) + 1.'] }],
+  ref: (() => {
+    const a = [3, -1, 2, 0, 1], h = [1, 0.5, -2], y = () => DSP.convolve(a, h);
+    return [['[1,2,3]*[1,−1], last value', '[1,2,3]*[1,−1], giá trị cuối', REF.convolution.y0, () => DSP.convolve([1, 2, 3], [1, -1])[3]],
+      ['x=[3,−1,2,0,1], h=[1,0.5,−2]: y[2]', 'x=[3,−1,2,0,1], h=[1,0.5,−2]: y[2]', REF.convolution.y2, () => y()[2]],
+      ['Σ y = Σx·Σh', 'Σ y = Σx·Σh', REF.convolution.sum, () => y().reduce((p, q) => p + q, 0)],
+      ['length of full', 'độ dài full', REF.convolution.len, () => y().length],
+      ['first value, same mode', 'giá trị đầu, chế độ same', REF.convolution.same0, () => DSP.convolve(a, h, 'same')[0]]];
+  })(),
+  python: `import numpy as np
+
+x, h = [3, -1, 2, 0, 1], [1, 0.5, -2]
+for mode in ("full", "same", "valid"):
+    print(mode, np.convolve(x, h, mode))
+print(np.correlate(x, h, "full"))   # h is not flipped`,
+  limits: [
+    ['Sequences start at n = 0 and are zero elsewhere. Circular convolution (what multiplying DFTs gives) is a different operation unless the sequences are zero-padded.', 'Các dãy bắt đầu ở n = 0 và bằng 0 ở ngoài. Tích chập vòng (khi nhân hai DFT) là phép khác, trừ khi đã chèn đủ số 0.'],
+    ['In "same" mode the slice follows numpy.convolve: it has the length of the longer sequence.', 'Ở chế độ "same" phần cắt theo numpy.convolve: dài bằng dãy dài hơn.']]
+};
+LAB.page(CV);
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

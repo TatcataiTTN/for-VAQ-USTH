@@ -1,0 +1,95 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M04 &middot; Poles, zeros and frequency response / Cực, zero và đáp ứng tần số &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M04', title: ['Place poles and zeros, read the response', 'Đặt cực và zero, đọc đáp ứng'],
+  lesson: ['../modules/m04.html', ['Theory: module M04', 'Lý thuyết: mô-đun M04']],
+  intro: ['A second-order system with a conjugate pair of zeros r<sub>z</sub>e<sup>±jθz</sup> and of poles r<sub>p</sub>e<sup>±jθp</sup>. Move the sliders or tap the z-plane.',
+    'Hệ bậc hai có một cặp zero liên hợp r<sub>z</sub>e<sup>±jθz</sup> và một cặp cực r<sub>p</sub>e<sup>±jθp</sup>. Kéo thanh trượt hoặc chạm vào mặt phẳng z.'],
+  predict: [
+    { q: ['Zeros on the unit circle at ±45°. Gain at 45° (f = fₛ/8)?', 'Zero nằm trên vòng tròn đơn vị tại ±45°. Độ lợi tại 45° (f = fₛ/8)?'],
+      o: [['zero', 'bằng 0'], ['one', 'bằng 1'], ['infinite', 'vô cùng'], ['0.707', '0,707']], c: 0, why: ['The distance from e<sup>jω</sup> to the zero vanishes there.', 'Khoảng cách từ e<sup>jω</sup> đến zero bằng 0 tại đó.'] },
+    { q: ['The pole radius grows from 0.8 to 0.98 (causal system). The peak or notch becomes…', 'Bán kính cực tăng từ 0,8 lên 0,98 (hệ nhân quả). Đỉnh hoặc khe sẽ…'],
+      o: [['wider, and the impulse response shorter', 'rộng hơn, đáp ứng xung ngắn hơn'], ['unstable at once', 'mất ổn định ngay'], ['narrower, and the impulse response longer', 'hẹp hơn, đáp ứng xung dài hơn'], ['unchanged', 'không đổi']], c: 2,
+      why: ['Poles close to the circle act over a narrow band and ring longer (rⁿ decays slowly).', 'Cực gần vòng tròn tác động trên dải hẹp và ngân lâu hơn (rⁿ tắt chậm).'] }],
+  controls: [
+    { id: 'tz', type: 'range', label: ['Zero angle θz (degrees)', 'Góc zero θz (độ)'], min: 0, max: 180, value: 45 },
+    { id: 'rz', type: 'range', label: ['Zero radius', 'Bán kính zero'], min: 0, max: 2, step: 0.01, value: 1 },
+    { id: 'tp', type: 'range', label: ['Pole angle θp (degrees)', 'Góc cực θp (độ)'], min: 0, max: 180, value: 45 },
+    { id: 'rp', type: 'range', label: ['Pole radius', 'Bán kính cực'], min: 0, max: 1.2, step: 0.01, value: 0.9 },
+    { id: 'tap', type: 'radio', label: ['A tap on the plane moves', 'Chạm mặt phẳng sẽ dời'], value: 'p', options: [['z', 'the zeros', 'zero'], ['p', 'the poles', 'cực']] },
+    { id: 'norm', type: 'check', label: ['Normalise to gain 1 at DC', 'Chuẩn hoá độ lợi 1 tại DC'], value: false },
+    { id: 'db', type: 'check', label: ['Magnitude in dB', 'Biên độ theo dB'], value: false }],
+  cols: true,
+  figures: [
+    { id: 'z', title: ['z-plane (○ zero, × pole)', 'Mặt phẳng z (○ zero, × cực)'], x: ['real part', 'phần thực'] },
+    { id: 'h', title: ['Impulse response h[n] (causal)', 'Đáp ứng xung h[n] (nhân quả)'], x: ['n', 'n'] },
+    { id: 'm', title: ['Magnitude response', 'Đáp ứng biên độ'], x: ['f/fₛ (cycles per sample)', 'f/fₛ (chu kỳ trên mẫu)'] },
+    { id: 'p', title: ['Phase response (degrees)', 'Đáp ứng pha (độ)'], x: ['f/fₛ', 'f/fₛ'], cap: ['A jump of 180° appears where the gain passes through zero.', 'Pha nhảy 180° tại chỗ độ lợi đi qua 0.'] }],
+  run(v, ui) {
+    const d = Math.PI / 180;
+    let b = [1, -2 * v.rz * Math.cos(v.tz * d), v.rz * v.rz];
+    const a = [1, -2 * v.rp * Math.cos(v.tp * d), v.rp * v.rp];
+    if (v.norm) {
+      const g = (b[0] + b[1] + b[2]) / (a[0] + a[1] + a[2]);
+      DSP.need(Math.abs(g) > 1e-9 && Number.isFinite(g), 'The DC gain is 0 or infinite here, so it cannot be normalised.', 'Độ lợi DC ở đây bằng 0 hoặc vô cùng nên không chuẩn hoá được.');
+      b = b.map(q => q / g);
+    }
+    const circ = { x: [], y: [] };
+    for (let i = 0; i <= 200; i++) { circ.x.push(Math.cos(i * Math.PI / 100)); circ.y.push(Math.sin(i * Math.PI / 100)); }
+    const pt = (r, t) => ({ x: [r * Math.cos(t * d), r * Math.cos(t * d)], y: [r * Math.sin(t * d), -r * Math.sin(t * d)] });
+    ui.plot('z', { square: true, h: 340, xr: [-1.4, 1.4], yr: [-1.4, 1.4],
+      series: [Object.assign({ color: '#8a93a8' }, circ), Object.assign(pt(v.rz, v.tz), { type: 'ring', color: '#1f8a4c', label: 'zero' }), Object.assign(pt(v.rp, v.tp), { type: 'cross', color: '#ED1C24', label: 'pole' })],
+      onClick: (re, im) => {
+        const which = ui.controls.values().tap, r = Math.min(which === 'z' ? 2 : 1.2, Math.hypot(re, im)), t = Math.abs(Math.atan2(im, re)) / d;
+        ui.controls.set('r' + which, r.toFixed(2)); ui.controls.set('t' + which, Math.round(t)); ui.refresh();
+      } });
+    const f = [], mag = [], ph = [];
+    for (let i = 0; i <= 500; i++) {
+      const H = DSP.response(b, a, Math.PI * i / 500), m = Math.hypot(H.re, H.im);
+      f.push(i / 1000); mag.push(v.db ? Math.max(-80, DSP.db(m)) : m); ph.push(m < 1e-9 ? NaN : Math.atan2(H.im, H.re) / d);
+    }
+    ui.plot('m', { xr: [0, 0.5], series: [{ x: f, y: mag, label: '|H|' }] });
+    ui.plot('p', { xr: [0, 0.5], yr: [-190, 190], series: [{ x: f, y: ph, label: '∠H' }] });
+    const imp = new Array(60).fill(0); imp[0] = 1;
+    const h = DSP.lfilter(b, a, imp), idx = imp.map((_, i) => i);
+    ui.plot('h', { h: 340, xr: [-1, 60], series: [{ x: idx, y: h, type: 'stem', label: 'h' }] });
+    ui.out('<p>H(z) = (' + b.map(q => LAB.fmt(q)).join(', ') + ') / (' + a.map(q => LAB.fmt(q)).join(', ') + ') &nbsp; [b₀, b₁, b₂] / [1, a₁, a₂]</p><p><b>' +
+      (v.rp < 1 ? LAB.T('Poles inside the unit circle: the causal system is BIBO stable.', 'Cực nằm trong vòng tròn đơn vị: hệ nhân quả ổn định BIBO.') :
+        v.rp === 1 ? LAB.T('Poles ON the circle: not BIBO stable.', 'Cực NẰM TRÊN vòng tròn: không ổn định BIBO.') :
+          LAB.T('Poles outside the circle: the causal impulse response grows without bound; the curves above are not a frequency response of a stable system.', 'Cực ngoài vòng tròn: đáp ứng xung nhân quả tăng không giới hạn; các đường trên không phải đáp ứng tần số của một hệ ổn định.')) + '</b></p>');
+    ui.export('response.csv', ['f_over_fs', v.db ? 'mag_dB' : 'mag', 'phase_deg'], f.map((q, i) => [q, mag[i], ph[i]]));
+  },
+  tasks: [
+    ['Make a notch at f = fₛ/8 that barely touches other frequencies.', 'Tạo khe (notch) tại f = fₛ/8 mà gần như không ảnh hưởng tần số khác.', 'Zeros on the circle at 45°, poles at the same angle with r<sub>p</sub> close to 1, for example 0.98.', 'Zero trên vòng tròn tại 45°, cực cùng góc với r<sub>p</sub> gần 1, ví dụ 0,98.'],
+    ['Make a resonator at fₛ/4.', 'Tạo bộ cộng hưởng tại fₛ/4.', 'Poles at 90° near the circle and zeros at the origin (r<sub>z</sub> = 0).', 'Cực tại 90° gần vòng tròn và zero ở gốc (r<sub>z</sub> = 0).'],
+    ['Set r<sub>p</sub> = 1.05. What does h[n] do?', 'Đặt r<sub>p</sub> = 1,05. h[n] thế nào?', 'It grows like 1.05ⁿ: the causal system is unstable.', 'Tăng như 1,05ⁿ: hệ nhân quả mất ổn định.']],
+  quiz: [
+    { q: ['A causal rational H(z) is BIBO stable when…', 'H(z) hữu tỉ nhân quả ổn định BIBO khi…'], o: [['all zeros are inside the circle', 'mọi zero trong vòng tròn'], ['all poles are inside the circle', 'mọi cực trong vòng tròn'], ['all poles are in the left half plane', 'mọi cực ở nửa trái mặt phẳng'], ['all poles are real', 'mọi cực đều thực']], c: 1, why: ['The ROC is outside the outermost pole and must contain the unit circle.', 'ROC nằm ngoài cực xa nhất và phải chứa vòng tròn đơn vị.'] },
+    { q: ['FIR filters have their poles…', 'Bộ lọc FIR có các cực…'], o: [['on the unit circle', 'trên vòng tròn đơn vị'], ['outside the circle', 'ngoài vòng tròn'], ['at the zeros', 'trùng với zero'], ['at the origin', 'tại gốc']], c: 3, why: ['H(z) is a polynomial in z⁻¹, so all poles are at z = 0.', 'H(z) là đa thức theo z⁻¹ nên mọi cực ở z = 0.'] }],
+  ref: (() => {
+    const b = [1, -2 * Math.cos(Math.PI / 4), 1], a = [1, -1.8 * Math.cos(Math.PI / 4), 0.81], g = w => { const H = DSP.response(b, a, w); return Math.hypot(H.re, H.im); };
+    return [['|H| at DC (45°, r<sub>z</sub>=1, r<sub>p</sub>=0.9)', '|H| tại DC (45°, r<sub>z</sub>=1, r<sub>p</sub>=0,9)', REF.polezero.h0, () => g(0)], ['|H| at fₛ/2', '|H| tại fₛ/2', REF.polezero.hpi, () => g(Math.PI)],
+      ['|H| at ω = π/8', '|H| tại ω = π/8', REF.polezero.h8, () => g(Math.PI / 8)], ['h[3]', 'h[3]', REF.polezero.h3, () => DSP.lfilter(b, a, [1, 0, 0, 0])[3]]];
+  })(),
+  python: `import numpy as np
+from scipy import signal
+
+w0, r = np.pi/4, 0.9
+b = [1, -2*np.cos(w0), 1]                 # zeros on the circle
+a = [1, -2*r*np.cos(w0), r*r]             # poles at the same angle
+w, H = signal.freqz(b, a, worN=[0, np.pi/8, np.pi])
+print(np.abs(H))
+print(signal.lfilter(b, a, [1, 0, 0, 0]))  # impulse response`,
+  limits: [
+    ['Only one pole pair and one zero pair; real filters cascade several such sections.', 'Chỉ một cặp cực và một cặp zero; bộ lọc thật ghép nhiều khâu như vậy.'],
+    ['When a pole and a zero coincide they cancel on paper, but with finite precision the cancellation is imperfect.', 'Khi cực trùng zero thì về lý thuyết triệt nhau, nhưng với độ chính xác hữu hạn việc triệt không hoàn hảo.']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

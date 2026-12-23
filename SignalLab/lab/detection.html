@@ -1,0 +1,81 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M11 &middot; Boxes, IoU, precision and recall / Hộp, IoU, precision và recall &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/img.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+const TRUTH = [[20, 20, 60, 60], [90, 30, 130, 60], [60, 90, 100, 140]];
+const CAND = [{ box: [92, 28, 134, 62], score: 0.91 }, { box: [23, 24, 63, 62], score: 0.84 }, { box: [30, 32, 72, 70], score: 0.66 },
+  { box: [128, 100, 158, 130], score: 0.58 }, { box: [66, 100, 112, 150], score: 0.42 }, { box: [4, 110, 30, 140], score: 0.25 }];
+LAB.page({
+  module: 'M11', title: ['Labels and boxes: IoU, NMS, precision and recall', 'Nhãn và hộp: IoU, NMS, precision và recall'],
+  lesson: ['../modules/m11.html', ['Theory: module M11', 'Lý thuyết: mô-đun M11']],
+  intro: ['Classification gives one label per image; detection gives a box, a label and a score for each object. Here three true defect boxes (green) meet six made-up detector outputs. No model is run.',
+    'Phân loại cho một nhãn mỗi ảnh; phát hiện cho hộp, nhãn và điểm tin cậy của từng vật thể. Ở đây có ba hộp khuyết tật thật (xanh lá) và sáu đầu ra bịa sẵn của bộ phát hiện. Không chạy mô hình nào.'],
+  cols: true,
+  predict: [
+    { q: ['Two 40×40 boxes are offset by 10 in x and in y. IoU?', 'Hai hộp 40×40 lệch nhau 10 theo x và y. IoU bằng?'], o: ['0.75', '0.56', '0.39', '0.25'], c: 2, why: ['Intersection 30·30 = 900; union 1600 + 1600 − 900 = 2300.', 'Giao 30·30 = 900; hợp 1600 + 1600 − 900 = 2300.'] },
+    { q: ['The score threshold is raised. Usually…', 'Tăng ngưỡng điểm tin cậy. Thường thì…'], o: [['recall can only stay or fall', 'recall chỉ giữ hoặc giảm'], ['recall can only rise', 'recall chỉ có tăng'], ['precision always falls', 'precision luôn giảm'], ['IoU of each box rises', 'IoU mỗi hộp tăng']], c: 0,
+      why: ['Fewer detections cannot find more true objects. Precision often rises but not necessarily.', 'Ít phát hiện hơn thì không thể tìm thêm vật thể thật. Precision thường tăng nhưng không chắc.'] }],
+  controls: [
+    { id: 'st', type: 'range', label: ['Score threshold', 'Ngưỡng điểm'], min: 0, max: 1, step: 0.01, value: 0.5 },
+    { id: 'iou', type: 'range', label: ['IoU needed to count as found', 'IoU tối thiểu để tính là đúng'], min: 0.05, max: 0.95, step: 0.05, value: 0.5 },
+    { id: 'nms', type: 'range', label: ['NMS: drop a box if IoU with a better one exceeds', 'NMS: bỏ hộp nếu IoU với hộp tốt hơn vượt'], min: 0.05, max: 1, step: 0.05, value: 0.4 },
+    { id: 'dx', type: 'range', label: ['Your box: shift x against true box 1', 'Hộp của bạn: lệch x so hộp thật 1'], min: -40, max: 60, value: 10 },
+    { id: 'dy', type: 'range', label: ['Shift y', 'Lệch y'], min: -20, max: 60, value: 10 },
+    { id: 'bw', type: 'range', label: ['Width', 'Rộng'], min: 1, max: 100, value: 40 },
+    { id: 'bh', type: 'range', label: ['Height', 'Cao'], min: 1, max: 100, value: 40 }],
+  figures: [
+    { id: 'i', title: ['Intersection over union: true box 1 and your box (blue)', 'IoU: hộp thật 1 và hộp của bạn (xanh dương)'] },
+    { id: 'd', title: ['Detections after threshold and NMS', 'Phát hiện sau ngưỡng và NMS'], cap: ['Solid blue: counted correct. Dashed red: false positive. Grey dotted: removed.', 'Xanh liền: tính đúng. Đỏ đứt: dương tính giả. Xám chấm: bị loại.'] },
+    { id: 'pr', title: ['Precision against recall as the threshold falls', 'Precision theo recall khi hạ ngưỡng'], x: ['recall', 'recall'], y: ['precision', 'precision'] }],
+  run(v, ui) {
+    const mine = [20 + v.dx, 20 + v.dy, 20 + v.dx + v.bw, 20 + v.dy + v.bh];
+    const rect = (g, b, col, dash, label) => { g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash(dash || []); g.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); g.setLineDash([]); if (label) { g.fillStyle = col; g.font = '8px sans-serif'; g.fillText(label, b[0] + 2, b[1] + 8); } };
+    const blank = IMG.make(160, 160); blank.d.fill(235);
+    ui.image('i', blank, { overlay: g => { rect(g, TRUTH[0], '#1f8a4c'); rect(g, mine, '#273896'); } });
+    const above = CAND.filter(c => c.score >= v.st), kept = IMG.nms(above, v.nms).map(i => above[i]), m = IMG.matchBoxes(kept, TRUTH, v.iou);
+    ui.image('d', blank, { overlay: g => {
+      TRUTH.forEach(b => rect(g, b, '#1f8a4c'));
+      CAND.filter(c => !kept.includes(c)).forEach(c => rect(g, c.box, '#9aa0b0', [1, 2]));
+      m.flags.forEach(f => rect(g, f.p.box, f.ok ? '#273896' : '#ED1C24', f.ok ? [] : [4, 3], f.p.score.toFixed(2)));
+    } });
+    const all = IMG.nms(CAND, v.nms).map(i => CAND[i]), rec = [0], pre = [1];
+    for (const c of all.slice().sort((p, q) => q.score - p.score)) { const q = IMG.matchBoxes(all.filter(d => d.score >= c.score), TRUTH, v.iou); rec.push(q.recall); pre.push(q.precision); }
+    ui.plot('pr', { xr: [0, 1.02], yr: [0, 1.08], series: [{ x: rec, y: pre, type: 'line', label: 'P' }, { x: rec.slice(1), y: pre.slice(1), type: 'dots', label: 'P' }, { x: m.precision === null ? [] : [m.recall], y: m.precision === null ? [] : [m.precision], type: 'ring', color: '#ED1C24', label: 'now' }] });
+    const ni = LAB.T('not defined', 'không xác định');
+    ui.out(LAB.table(null, [
+      [['IoU of your box with true box 1', 'IoU hộp của bạn với hộp thật 1'], IMG.boxIou(mine, TRUTH[0])],
+      ['TP / FP / FN', m.tp + ' / ' + m.fp + ' / ' + m.fn], ['precision', m.precision === null ? ni : m.precision], ['recall', m.recall === null ? ni : m.recall], ['F1', m.f1 === null ? ni : m.f1]]));
+    ui.export('detections.csv', ['x1', 'y1', 'x2', 'y2', 'score', 'kept', 'correct'], CAND.map(c => c.box.concat([c.score, kept.includes(c) ? 1 : 0, m.flags.some(f => f.p === c && f.ok) ? 1 : 0])));
+  },
+  tasks: [
+    ['Which threshold gives the highest F1 at IoU 0.5?', 'Ngưỡng nào cho F1 cao nhất với IoU 0,5?', 'Read it from the table while sliding; a choice like this must be made on validation data, never on the test set.', 'Đọc từ bảng khi kéo; lựa chọn như vậy phải làm trên tập validation, không bao giờ trên tập test.'],
+    ['Set NMS to 1. What happens to precision?', 'Đặt NMS = 1. Precision ra sao?', 'The duplicate box on the first defect survives and counts as a false positive, so precision falls.', 'Hộp trùng trên khuyết tật thứ nhất còn lại và bị tính là dương tính giả nên precision giảm.']],
+  quiz: [
+    { q: ['8 detections, 6 correct, 10 true objects. Precision and recall?', '8 phát hiện, 6 đúng, 10 vật thể thật. Precision và recall?'], o: ['0.60 and 0.75', '0.75 and 0.60', '0.80 and 0.60', '0.75 and 0.80'], c: 1, why: ['6/8 and 6/10.', '6/8 và 6/10.'] },
+    { q: ['Which task gives a class for every pixel?', 'Bài toán nào gán lớp cho từng pixel?'], o: [['classification', 'phân loại ảnh'], ['detection', 'phát hiện vật thể'], ['regression', 'hồi quy'], ['segmentation', 'phân đoạn']], c: 3, why: ['Segmentation outputs a mask.', 'Phân đoạn cho ra mặt nạ.'] }],
+  ref: (() => {
+    const m = () => IMG.matchBoxes(IMG.nms(CAND.filter(c => c.score >= 0.5), 0.4).map(i => CAND.filter(c => c.score >= 0.5)[i]), TRUTH, 0.5);
+    return [['IoU of 40×40 boxes offset by (10, 10)', 'IoU hai hộp 40×40 lệch (10, 10)', REF.detection.iou, () => IMG.boxIou([20, 20, 60, 60], [30, 30, 70, 70])],
+      ['precision at the default settings', 'precision ở cài đặt mặc định', REF.detection.p, () => m().precision], ['recall', 'recall', REF.detection.r, () => m().recall], ['F1', 'F1', REF.detection.f1, () => m().f1]];
+  })(),
+  python: `def iou(p, q):                      # [x1, y1, x2, y2]
+    w = max(0, min(p[2], q[2]) - max(p[0], q[0]))
+    h = max(0, min(p[3], q[3]) - max(p[1], q[1]))
+    inter = w * h
+    area = lambda b: (b[2]-b[0]) * (b[3]-b[1])
+    return inter / (area(p) + area(q) - inter)
+
+print(iou([20, 20, 60, 60], [30, 30, 70, 70]))   # 0.3913
+tp, fp, fn = 2, 1, 1
+print(tp/(tp+fp), tp/(tp+fn), 2*tp/(2*tp+fp+fn))`,
+  limits: [
+    ['The detector outputs are invented to make the rules visible; they measure no real model.', 'Đầu ra của bộ phát hiện được bịa ra để thấy rõ quy tắc; không đo mô hình thật nào.'],
+    ['Three objects are far too few for a meaningful score, and average precision definitions differ between benchmarks.', 'Ba vật thể là quá ít để điểm số có nghĩa, và định nghĩa average precision khác nhau giữa các bộ đánh giá.']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

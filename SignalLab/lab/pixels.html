@@ -1,0 +1,82 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M07 &middot; Pixels, bit depth, histogram and threshold / Pixel, bit, histogram và ngưỡng &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/img.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M07', title: ['Pixels, RGB, bit depth, histogram and threshold', 'Pixel, RGB, độ sâu bit, histogram và ngưỡng'],
+  lesson: ['../modules/m07.html', ['Theory: module M07', 'Lý thuyết: mô-đun M07']],
+  intro: ['A simulated 128×128 skin panel with rivets, a scratch and a dark patch whose true mask is known. Grey 0 is black and 255 is white. Point at a picture to read a pixel; click to zoom.',
+    'Tấm vỏ mô phỏng 128×128 có đinh tán, vết xước và mảng sẫm, biết trước mặt nạ đúng. Mức xám 0 là đen, 255 là trắng. Trỏ vào ảnh để đọc pixel, bấm để phóng vùng.'],
+  cols: true,
+  predict: [
+    { q: ['The bit depth drops from 8 to 2. What appears?', 'Số bit giảm từ 8 xuống 2 thì thấy gì?'], o: [['a uniform blur of all edges', 'ảnh bị nhoè'], ['bands of constant grey', 'các dải xám phẳng'], ['an image with fewer pixels', 'ảnh nhỏ đi'], ['isolated random bright dots', 'chấm ngẫu nhiên']], c: 1,
+      why: ['Only 4 grey levels remain, so smooth gradients become steps; the number of pixels is unchanged.', 'Chỉ còn 4 mức xám nên dốc mượt thành bậc thang; số pixel không đổi.'] },
+    { q: ['Pure red (255, 0, 0) converted with Y = 0.299R + 0.587G + 0.114B is…', 'Đỏ thuần (255, 0, 0) đổi theo Y = 0,299R + 0,587G + 0,114B được…'], o: ['255', '85', '150', '76'], c: 3, why: ['0.299 × 255 = 76.2.', '0,299 × 255 = 76,2.'] }],
+  controls: [
+    { id: 'bits', type: 'range', label: ['Bit depth', 'Số bit'], min: 1, max: 8, value: 8 },
+    { id: 'gain', type: 'range', label: ['Contrast gain', 'Hệ số tương phản'], min: 0.2, max: 3, step: 0.1, value: 1 },
+    { id: 'off', type: 'range', label: ['Brightness offset', 'Độ sáng cộng thêm'], min: -150, max: 150, value: 0 },
+    { id: 'noise', type: 'range', label: ['Sensor noise (std, seed 7)', 'Nhiễu cảm biến (std, seed 7)'], min: 0, max: 40, value: 6 },
+    { id: 'auto', type: 'check', label: ['Use the Otsu threshold', 'Dùng ngưỡng Otsu'], value: false },
+    { id: 'th', type: 'range', label: ['Manual threshold (mask = value ≤ t)', 'Ngưỡng tay (mặt nạ = giá trị ≤ t)'], min: 0, max: 255, value: 135 },
+    { id: 'r', type: 'range', label: ['Colour R', 'Màu R'], min: 0, max: 255, value: 255 },
+    { id: 'g', type: 'range', label: ['Colour G', 'Màu G'], min: 0, max: 255, value: 0 },
+    { id: 'b', type: 'range', label: ['Colour B', 'Màu B'], min: 0, max: 255, value: 0 }],
+  figures: [
+    { id: 'a', title: ['Original', 'Ảnh gốc'] }, { id: 'o', title: ['After gain, offset, quantisation', 'Sau tương phản, độ sáng, lượng tử'] },
+    { id: 'd', title: ['Difference (mid-grey = 0)', 'Ảnh sai khác (xám giữa = 0)'] }, { id: 'm', title: ['Mask against truth', 'Mặt nạ so với đáp án'], cap: ['Green: found. Red: false alarm. Yellow: missed.', 'Xanh lá: tìm đúng. Đỏ: báo nhầm. Vàng: bỏ sót.'] },
+    { id: 'h', title: ['Histogram of the processed image', 'Histogram của ảnh sau xử lý'], x: ['grey level', 'mức xám'], y: ['pixels', 'số pixel'] }],
+  run(v, ui) {
+    const P = IMG.plate(128, 7, v.noise), a = P.image;
+    const o = IMG.quantize(IMG.toU8(IMG.map(a, q => v.gain * q + v.off)), v.bits);
+    const t = v.auto ? IMG.otsu(o) : v.th, mask = Array.from(o.d, q => q <= t ? 1 : 0), s = IMG.scores(mask, P.truth);
+    const tint = mask.map((m, i) => m && P.truth[i] ? [31, 138, 76] : m ? [237, 28, 36] : P.truth[i] ? [240, 190, 20] : null);
+    let clip = 0; for (const q of a.d) { const w = v.gain * q + v.off; if (w < 0 || w > 255) clip++; }
+    let at = null;
+    const show = (r, c) => { ui.extra.innerHTML = LAB.zoom([[['Original', 'Ảnh gốc'], a], [['Processed', 'Sau xử lý'], o]], r, c); };
+    ui.image('a', a, { onPick: show }); ui.image('o', o, { onPick: show });
+    ui.image('d', IMG.map(o, (q, i) => q - a.d[i]), { signed: true, onPick: show }); ui.image('m', o, { tint, onPick: show });
+    const h = IMG.histogram(o), idx = h.map((_, i) => i);
+    ui.plot('h', { xr: [-2, 257], series: [{ x: idx, y: h, type: 'stem', label: 'n' }], vlines: [{ x: t }] });
+    show(58, 92);
+    const Y = Math.floor(0.299 * v.r + 0.587 * v.g + 0.114 * v.b + 0.5), st = DSP.stats(o.d);
+    ui.out(LAB.table(null, [
+      [['Grey levels present', 'Số mức xám đang có'], h.filter(q => q > 0).length], [['Mean / std', 'Trung bình / độ lệch chuẩn'], LAB.fmt(st.mean, 1) + ' / ' + LAB.fmt(st.std, 1)],
+      [['Pixels clipped by gain/offset', 'Pixel bị cắt ngưỡng'], clip], ['MSE', IMG.mse(a, o)], ['PSNR (dB)', IMG.psnr(a, o)],
+      [['Threshold t', 'Ngưỡng t'], t], ['precision', s.precision], ['recall', s.recall], ['IoU', s.iou]]) +
+      '<p><span style="display:inline-block;width:42px;height:22px;vertical-align:middle;border:1px solid #888;background:rgb(' + [v.r, v.g, v.b] + ')"></span> RGB(' + [v.r, v.g, v.b] + ') &rarr; Y = <b>' + Y + '</b> <span style="display:inline-block;width:42px;height:22px;vertical-align:middle;border:1px solid #888;background:rgb(' + [Y, Y, Y] + ')"></span></p>');
+    ui.export('histogram.csv', ['level', 'pixels'], h.map((q, i) => [i, q]));
+  },
+  tasks: [
+    ['Add +100 of brightness, then look at the histogram. Can −100 afterwards restore the picture?', 'Cộng độ sáng +100 rồi xem histogram. Sau đó trừ 100 có khôi phục được ảnh không?', 'No: values that reached 255 were clipped and have lost their differences.', 'Không: các giá trị đã chạm 255 bị cắt và mất sự khác nhau.'],
+    ['Tick Otsu at the default settings. Why does the precision collapse?', 'Bật Otsu ở thiết lập mặc định. Vì sao precision tụt mạnh?', 'The defects are a small fraction of the pixels and the background has a brightness ramp. Otsu splits the large background population in two instead of separating the defects.', 'Khuyết tật chỉ chiếm ít pixel và nền có độ sáng tăng dần. Otsu chia đôi khối nền lớn thay vì tách khuyết tật.'],
+    ['With Otsu off, move t from 110 to 145. What is traded?', 'Tắt Otsu, kéo t từ 110 đến 145. Đánh đổi điều gì?', 'A higher t finds more of the defects (recall up) and also marks more background (precision down).', 't cao hơn tìm được nhiều khuyết tật hơn (recall tăng) nhưng cũng đánh dấu nhầm nền (precision giảm).']],
+  quiz: [
+    { q: ['Bytes of an uncompressed 1024×768 8-bit grey image?', 'Ảnh xám 8 bit 1024×768 không nén chiếm bao nhiêu byte?'], o: ['786 432', '2 359 296', '98 304', '6 291 456'], c: 0, why: ['One byte per pixel: 1024 × 768.', 'Mỗi pixel một byte: 1024 × 768.'] },
+    { q: ['A dark defect mask covers nothing and the truth is also empty. Recall is…', 'Mặt nạ rỗng và đáp án cũng rỗng. Recall là…'], o: ['0', '1', ['not defined', 'không xác định'], '0.5'], c: 2, why: ['TP + FN = 0, so the ratio has a zero denominator; a report must say so.', 'TP + FN = 0 nên mẫu số bằng 0; báo cáo phải ghi rõ điều đó.'] }],
+  ref: (() => {
+    const ramp = IMG.make(64, 64); ramp.d.forEach((_, i) => { ramp.d[i] = (i % 64) * 4; });
+    const two = IMG.make(64, 64); two.d.forEach((_, i) => { two.d[i] = (i % 5 === 0 ? 60 : 190) + (i % 7); });
+    return [['ramp quantised to 3 bits: MSE', 'dốc xám lượng tử 3 bit: MSE', REF.pixels.mse, () => IMG.mse(ramp, IMG.quantize(ramp, 3))], ['grey levels after 3 bits', 'số mức sau 3 bit', REF.pixels.levels, () => new Set(IMG.quantize(ramp, 3).d).size],
+      ['Otsu threshold of a two-level image', 'ngưỡng Otsu của ảnh hai mức', REF.pixels.otsu, () => IMG.otsu(two)], ['Y of pure red', 'Y của đỏ thuần', REF.pixels.y, () => Math.floor(0.299 * 255 + 0.5)]];
+  })(),
+  python: `import numpy as np
+from skimage.filters import threshold_otsu
+
+ramp = np.tile(np.arange(64) * 4.0, (64, 1))
+q = np.floor(np.floor(ramp / 32) * 255 / 7 + 0.5)     # 3 bits
+print(np.mean((ramp - q) ** 2), len(np.unique(q)))
+t = threshold_otsu(q.astype(np.uint8))
+mask = q <= t
+print(t, mask.sum())`,
+  limits: [
+    ['The plate, its noise and its truth mask are synthetic; scores say nothing about a real inspection.', 'Tấm mẫu, nhiễu và mặt nạ đáp án đều tổng hợp; điểm số không nói gì về kiểm tra thật.'],
+    ['One global threshold fails under uneven illumination (module M07).', 'Một ngưỡng toàn cục sẽ thất bại khi chiếu sáng không đều (mô-đun M07).']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

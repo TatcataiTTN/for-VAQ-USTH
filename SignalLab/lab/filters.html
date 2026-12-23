@@ -1,0 +1,109 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M05 &middot; FIR, IIR, moving average and median / Bộ lọc FIR, IIR, trung bình trượt, median &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+const FL = {
+  module: 'M05', title: ['FIR, IIR, moving average and median filters', 'Bộ lọc FIR, IIR, trung bình trượt và median'],
+  lesson: ['../modules/m05.html', ['Theory: module M05', 'Lý thuyết: mô-đun M05']],
+  intro: ['fₛ = 1000 Hz. Choose a filter and a test signal, then compare delay, distortion and attenuation. FIR uses the window method (Hamming); IIR is Butterworth.',
+    'fₛ = 1000 Hz. Chọn bộ lọc và tín hiệu thử rồi so độ trễ, độ méo và độ suy giảm. FIR dùng phương pháp cửa sổ (Hamming); IIR là Butterworth.'],
+  predict: [
+    { q: ['A symmetric FIR of order 60. Delay of a pass-band sinusoid?', 'FIR đối xứng bậc 60. Sin trong dải thông bị trễ bao nhiêu?'],
+      o: [['0 samples', '0 mẫu'], ['60 samples', '60 mẫu'], ['30 samples', '30 mẫu'], ['it depends on frequency', 'tuỳ tần số']], c: 2, why: ['Linear phase: the delay is N/2 for every frequency.', 'Pha tuyến tính: trễ N/2 ở mọi tần số.'] },
+    { q: ['Isolated spikes on a slow signal. Which filter removes them with least damage?', 'Xung gai lẻ trên tín hiệu chậm. Bộ lọc nào loại chúng mà ít làm hỏng nhất?'],
+      o: [['FIR low-pass', 'FIR thông thấp'], ['short median', 'median ngắn'], ['moving average', 'trung bình trượt'], ['Butterworth', 'Butterworth']], c: 1,
+      why: ['The median throws the outlier away; linear filters spread it.', 'Median loại hẳn giá trị ngoại lai; lọc tuyến tính chỉ trải nó ra.'] }],
+  controls: [
+    { id: 'kind', type: 'radio', label: ['Filter', 'Bộ lọc'], value: 'fir', options: [['fir', 'FIR (Hamming)'], ['iir', 'IIR Butterworth'], ['ma', 'moving average', 'trung bình trượt'], ['med', 'median']] },
+    { id: 'band', type: 'radio', label: ['Type (FIR and IIR)', 'Kiểu (FIR và IIR)'], value: 'lowpass', options: [['lowpass', 'low-pass', 'thông thấp'], ['highpass', 'high-pass', 'thông cao'], ['bandpass', 'band-pass', 'thông dải'], ['bandstop', 'band-stop', 'chặn dải']] },
+    { id: 'fir', type: 'range', label: ['FIR order (even)', 'Bậc FIR (chẵn)'], min: 2, max: 200, step: 2, value: 60 },
+    { id: 'iir', type: 'range', label: ['IIR order', 'Bậc IIR'], min: 1, max: 10, value: 4 },
+    { id: 'len', type: 'range', label: ['Window length (average, median; odd)', 'Độ dài cửa sổ (trung bình, median; lẻ)'], min: 1, max: 51, step: 2, value: 5 },
+    { id: 'f1', type: 'range', label: ['Cut-off f1 (Hz)', 'Tần số cắt f1 (Hz)'], min: 5, max: 450, value: 60 },
+    { id: 'f2', type: 'range', label: ['Upper cut-off f2 (band types, Hz)', 'Tần số cắt trên f2 (lọc dải, Hz)'], min: 10, max: 495, value: 120 },
+    { id: 'sig', type: 'radio', label: ['Test signal', 'Tín hiệu thử'], value: 'tones', options: [['tones', '10 Hz + 90 Hz + 180 Hz'], ['spikes', '10 Hz + spikes', '10 Hz + xung gai'], ['noise', '10 Hz + white noise', '10 Hz + nhiễu trắng']] },
+    { id: 'zero', type: 'check', label: ['Zero-phase (off-line, IIR only)', 'Pha không (ngoại tuyến, chỉ IIR)'], value: false }],
+  figures: [
+    { id: 't', title: ['Input and output (0.4 s after start-up)', 'Ngõ vào và ngõ ra (0,4 s sau quá độ)'], x: ['time (s)', 'thời gian (s)'] },
+    { id: 'h', title: ['Magnitude response (dB)', 'Đáp ứng biên độ (dB)'], x: ['frequency (Hz)', 'tần số (Hz)'], cap: ['The median filter is non-linear and has no frequency response.', 'Bộ lọc median phi tuyến nên không có đáp ứng tần số.'] },
+    { id: 's', title: ['Spectrum of input and output', 'Phổ ngõ vào và ngõ ra'], x: ['frequency (Hz)', 'tần số (Hz)'] }],
+  run(v, ui) {
+    const g = DSP.rng(5), N = 2048, t = [], x = [], want = [];
+    for (let n = 0; n < N; n++) {
+      const s = n / 1000, base = Math.sin(2 * Math.PI * 10 * s);
+      t.push(s); want.push(base);
+      x.push(base + (v.sig === 'tones' ? 0.5 * Math.sin(2 * Math.PI * 90 * s) + 0.4 * Math.sin(2 * Math.PI * 180 * s) :
+        v.sig === 'spikes' ? (n % 97 === 40 ? 3 : n % 131 === 70 ? -3 : 0) : 0.4 * g.normal()));
+    }
+    const cut = v.band === 'lowpass' || v.band === 'highpass' ? v.f1 : [v.f1, v.f2];
+    let y, gain = null, note = '';
+    if (v.kind === 'fir') {
+      const b = DSP.firwin(v.fir + 1, cut, 1000, v.band, 'hamming');
+      y = DSP.lfilter(b, [1], x); gain = w => { const H = DSP.response(b, [1], w); return Math.hypot(H.re, H.im); };
+      note = LAB.T('Delay N/2 = ' + v.fir / 2 + ' samples; ' + (v.fir + 1) + ' multiplications per sample.', 'Trễ N/2 = ' + v.fir / 2 + ' mẫu; ' + (v.fir + 1) + ' phép nhân mỗi mẫu.');
+    } else if (v.kind === 'iir') {
+      const sos = DSP.butter(v.iir, cut, 1000, v.band);
+      y = v.zero ? DSP.sosfiltfilt(sos, x) : DSP.sosfilt(sos, x);
+      gain = w => { const q = DSP.gainSos(sos, w); return v.zero ? q * q : q; };
+      note = v.zero ? LAB.T('Forward-backward: no delay, gain squared, needs the whole record.', 'Lọc xuôi rồi ngược: không trễ, độ lợi bình phương, cần toàn bộ bản ghi.') :
+        LAB.T(sos.length + ' second-order sections; the delay depends on frequency.', sos.length + ' khâu bậc hai; độ trễ phụ thuộc tần số.');
+    } else if (v.kind === 'ma') {
+      y = DSP.movingAverage(x, v.len);
+      gain = w => { const H = DSP.response(new Array(v.len).fill(1 / v.len), [1], w); return Math.hypot(H.re, H.im); };
+      note = LAB.T('Causal average of the last ' + v.len + ' samples: delay ' + (v.len - 1) / 2 + ' samples.', 'Trung bình nhân quả ' + v.len + ' mẫu gần nhất: trễ ' + (v.len - 1) / 2 + ' mẫu.');
+    } else {
+      y = DSP.medianFilter(x, v.len);
+      note = LAB.T('Median centred on each sample (off-line), edges mirrored.', 'Median đặt giữa quanh mỗi mẫu (ngoại tuyến), biên được phản xạ.');
+    }
+    const a = 600, z = 1000;
+    ui.plot('t', { series: [{ x: t.slice(a, z), y: x.slice(a, z), name: ['input', 'ngõ vào'], color: '#8a93a8', width: 1 },
+      { x: t.slice(a, z), y: want.slice(a, z), name: ['10 Hz component', 'thành phần 10 Hz'], color: '#1f8a4c', dash: [5, 4] },
+      { x: t.slice(a, z), y: Array.from(y.slice(a, z)), name: ['output', 'ngõ ra'], color: '#273896' }] });
+    const f = [], db = [];
+    if (gain) for (let i = 0; i <= 500; i++) { f.push(i); db.push(Math.max(-100, DSP.db(gain(Math.PI * i / 500)))); }
+    ui.plot('h', { xr: [0, 500], yr: [-100, 5], series: [{ x: f, y: db, label: '|H| dB' }], vlines: v.kind === 'fir' || v.kind === 'iir' ? [].concat(cut).map(q => ({ x: q })) : [] });
+    const tail = q => Array.from(q.slice(N - 1000)), Sx = DSP.spectrum(tail(x), 1000, 'hann'), Sy = DSP.spectrum(tail(y), 1000, 'hann');
+    ui.plot('s', { xr: [0, 500], series: [{ x: Sx.f, y: Sx.amp, name: ['input', 'ngõ vào'], color: '#8a93a8' }, { x: Sy.f, y: Sy.amp, name: ['output', 'ngõ ra'], color: '#273896' }] });
+    let e = 0, p = 0;
+    for (let n = 500; n < N; n++) { e += (y[n] - want[n]) ** 2; p += want[n] ** 2; }
+    ui.out('<p>' + note + '</p>' + LAB.table([['Quantity', 'Đại lượng'], ['Value', 'Giá trị']], [
+      [['RMS error against the 10 Hz component (delay included)', 'Sai số RMS so với thành phần 10 Hz (gồm cả trễ)'], LAB.fmt(100 * Math.sqrt(e / p), 2) + ' %']].concat(
+      gain ? [10, 90, 180].map(q => [['|H| at ' + q + ' Hz', '|H| tại ' + q + ' Hz'], gain(2 * Math.PI * q / 1000)]) : [])));
+    ui.export('filtered.csv', ['t_s', 'x', 'y'], t.map((s, i) => [s, x[i], y[i]]));
+  },
+  tasks: [
+    ['With the three tones, make the output as close to 10 Hz as possible. Note why the reported error stays large for a causal filter.', 'Với ba âm, làm ngõ ra gần 10 Hz nhất có thể. Để ý vì sao sai số vẫn lớn với lọc nhân quả.', 'The delay counts as error. Tick zero-phase with the Butterworth filter and the error drops sharply.', 'Độ trễ được tính là sai số. Chọn pha không với Butterworth thì sai số giảm mạnh.'],
+    ['Spikes: compare median length 5 with a moving average of length 5.', 'Xung gai: so median dài 5 với trung bình trượt dài 5.', 'The median removes the spikes completely; the average leaves a pulse of height 0.6 lasting 5 samples.', 'Median xoá hẳn xung; trung bình để lại xung cao 0,6 kéo dài 5 mẫu.'],
+    ['Make a band-stop from 80 to 100 Hz with IIR order 4. Which lines disappear?', 'Tạo lọc chặn dải 80 đến 100 Hz bằng IIR bậc 4. Vạch nào biến mất?', 'The 90 Hz line; 10 Hz and 180 Hz remain.', 'Vạch 90 Hz; 10 Hz và 180 Hz còn lại.']],
+  quiz: [
+    { q: ['Gain of a Butterworth low-pass at its cut-off?', 'Độ lợi của Butterworth thông thấp tại tần số cắt?'], o: ['1', '0.707 (−3 dB)', '0.5 (−6 dB)', '0'], c: 1, why: ['By definition, for every order.', 'Theo định nghĩa, với mọi bậc.'] },
+    { q: ['Gain of a window-method FIR at its cut-off is about…', 'Độ lợi của FIR thiết kế cửa sổ tại tần số cắt xấp xỉ…'], o: ['1', '0.707', '0.5', '0.1'], c: 2, why: ['The ideal jump from 1 to 0 is smeared symmetrically, so the middle is about one half (−6 dB).', 'Bước nhảy lý tưởng từ 1 xuống 0 bị làm nhoè đối xứng nên điểm giữa khoảng một nửa (−6 dB).'] }],
+  ref: (() => {
+    const s = () => DSP.butter(4, 60, 1000), b = () => DSP.firwin(31, 60, 1000), G = (h, f) => { const H = DSP.response(h, [1], 2 * Math.PI * f / 1000); return Math.hypot(H.re, H.im); };
+    return [['Butterworth 4, 60 Hz: |H(60)|', 'Butterworth 4, 60 Hz: |H(60)|', REF.filters.bc, () => DSP.gainSos(s(), 0.12 * Math.PI)], ['same: |H(180)|', 'như trên: |H(180)|', REF.filters.bs, () => DSP.gainSos(s(), 0.36 * Math.PI)],
+      ['FIR order 30, 60 Hz: |H(60)|', 'FIR bậc 30, 60 Hz: |H(60)|', REF.filters.fc, () => G(b(), 60)], ['same: |H(180)|', 'như trên: |H(180)|', REF.filters.fs, () => G(b(), 180)], ['FIR centre coefficient h[15]', 'hệ số giữa h[15] của FIR', REF.filters.mid, () => b()[15]]];
+  })(),
+  python: `import numpy as np
+from scipy import signal, ndimage
+
+fs = 1000
+sos = signal.butter(4, 60, "lowpass", fs=fs, output="sos")
+b = signal.firwin(31, 60, fs=fs, pass_zero="lowpass")     # Hamming window
+for h in (signal.sosfreqz(sos, worN=[60, 180], fs=fs)[1], signal.freqz(b, 1, worN=[60, 180], fs=fs)[1]):
+    print(np.abs(h))
+x = np.sin(2*np.pi*10*np.arange(2048)/fs)
+y_iir, y_zero = signal.sosfilt(sos, x), signal.sosfiltfilt(sos, x)
+y_fir = signal.lfilter(b, 1, x)
+y_med = ndimage.median_filter(x, 5, mode="reflect")`,
+  limits: [
+    ['Double-precision second-order sections are assumed; fixed-point hardware behaves differently.', 'Giả định khâu bậc hai độ chính xác kép; phần cứng dấu phẩy tĩnh sẽ khác.'],
+    ['The spike and noise signals are artificial; a real sensor needs its noise measured before a filter is chosen.', 'Tín hiệu xung và nhiễu là giả lập; cảm biến thật cần đo nhiễu trước khi chọn bộ lọc.']]
+};
+LAB.page(FL);
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

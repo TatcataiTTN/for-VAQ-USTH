@@ -1,0 +1,101 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M10 &middot; Image filtering: kernels, padding, median, stripes / Lọc ảnh: kernel, padding, median, sọc &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/img.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+let pick = [20, 20];
+LAB.page({
+  module: 'M10', title: ['Sliding a kernel: padding, Gaussian, median, edges', 'Trượt kernel: padding, Gaussian, median, biên'],
+  lesson: ['../modules/m10.html', ['Theory: module M10', 'Lý thuyết: mô-đun M10']],
+  intro: ['A 48×48 simulated panel. Click a pixel of the noisy image to see the window, the kernel and the sum at that position. The linear filters are correlations (the kernel is not flipped).',
+    'Tấm mẫu mô phỏng 48×48. Bấm một pixel trên ảnh nhiễu để xem cửa sổ, kernel và tổng tại vị trí đó. Các lọc tuyến tính là phép tương quan (không lật kernel).'],
+  cols: true,
+  predict: [
+    { q: ['A 3×3 window holds eight zeros and one 255 in the centre. Mean and median?', 'Cửa sổ 3×3 có tám số 0 và một số 255 ở giữa. Trung bình và trung vị?'],
+      o: ['255 and 0', '28.3 and 0', '28.3 and 255', '0 and 28.3'], c: 1, why: ['255/9 = 28.3; the middle of the sorted values is 0.', '255/9 = 28,3; giá trị giữa sau khi sắp xếp là 0.'] },
+    { q: ['Zero padding with a mean filter. The image border becomes…', 'Padding số 0 với lọc trung bình. Viền ảnh trở nên…'], o: [['darker', 'tối đi'], ['brighter', 'sáng lên'], ['unchanged', 'không đổi'], ['sharper', 'sắc hơn']], c: 0,
+      why: ['Part of the window is filled with black.', 'Một phần cửa sổ bị lấp bằng màu đen.'] }],
+  controls: [
+    { id: 'noise', type: 'radio', label: ['Noise', 'Nhiễu'], value: 'sp', options: [['none', 'none', 'không'], ['gauss', 'Gaussian', 'Gauss'], ['sp', 'salt and pepper', 'muối tiêu'], ['stripe', 'vertical stripes', 'sọc đứng']] },
+    { id: 'amt', type: 'range', label: ['Noise amount', 'Mức nhiễu'], min: 1, max: 40, value: 10 },
+    { id: 'f', type: 'radio', label: ['Filter', 'Bộ lọc'], value: 'median', options: [['mean', 'mean', 'trung bình'], ['gauss', 'Gaussian', 'Gauss'], ['median', 'median', 'trung vị'], ['sharp', 'sharpen', 'làm sắc'], ['sobel', 'Sobel magnitude', 'độ lớn Sobel'], ['custom', 'your own 3×3', 'kernel 3×3 tự nhập'], ['col', 'subtract column means', 'trừ trung bình cột']] },
+    { id: 'size', type: 'range', label: ['Window size (mean, median; odd)', 'Cỡ cửa sổ (trung bình, median; lẻ)'], min: 3, max: 9, step: 2, value: 3 },
+    { id: 'sigma', type: 'range', label: ['Gaussian sigma', 'sigma Gauss'], min: 0.3, max: 3, step: 0.1, value: 1 },
+    { id: 'kern', type: 'text', label: ['Custom kernel, 9 numbers row by row', 'Kernel tự nhập, 9 số theo hàng'], value: '0 -1 0 -1 5 -1 0 -1 0' },
+    { id: 'pad', type: 'radio', label: ['Border handling', 'Xử lý biên'], value: 'reflect', options: [['zero', 'zero'], ['nearest', 'nearest'], ['reflect', 'reflect'], ['mirror', 'mirror'], ['wrap', 'wrap']] }],
+  figures: [{ id: 'c', title: ['Clean', 'Ảnh sạch'] }, { id: 'a', title: ['Noisy input (click a pixel)', 'Ảnh nhiễu (bấm chọn pixel)'] }, { id: 'o', title: ['Output', 'Ngõ ra'] },
+    { id: 'd', title: ['Output − input (mid-grey = 0)', 'Ra trừ vào (xám giữa = 0)'] }, { id: 'h', title: ['Histograms', 'Histogram'], x: ['grey level', 'mức xám'] }],
+  run(v, ui) {
+    const N = 48, clean = IMG.plate(N, 7, 0).image, g = DSP.rng(11);
+    const a = IMG.toU8(IMG.map(clean, (q, i) => {
+      if (v.noise === 'gauss') return q + v.amt * g.normal();
+      if (v.noise === 'sp') { const u = g(); return u < v.amt / 200 ? 0 : u > 1 - v.amt / 200 ? 255 : q; }
+      if (v.noise === 'stripe') return q + 2 * v.amt * Math.cos(2 * Math.PI * (i % N) / 6);
+      return q;
+    }));
+    let k = null, o;
+    if (v.f === 'mean') k = IMG.box(v.size);
+    else if (v.f === 'gauss') { const q = IMG.gaussian1d(v.sigma); k = q.map(p => q.map(r => p * r)); }
+    else if (v.f === 'sharp') k = [[0, -1, 0], [-1, 5, -1], [0, -1, 0]];
+    else if (v.f === 'custom') { const q = DSP.parseNumbers(v.kern); DSP.need(q.length === 9, 'Enter exactly 9 numbers.', 'Hãy nhập đúng 9 số.'); k = [q.slice(0, 3), q.slice(3, 6), q.slice(6)]; }
+    if (k) o = IMG.correlate(a, k, v.pad);
+    else if (v.f === 'median') o = IMG.median(a, v.size, v.pad);
+    else if (v.f === 'sobel') { const x = IMG.correlate(a, IMG.sobelX, v.pad), y = IMG.correlate(a, IMG.sobelY, v.pad); o = IMG.map(x, (q, i) => Math.hypot(q, y.d[i])); }
+    else {
+      const col = new Array(N).fill(0); let all = 0;
+      a.d.forEach((q, i) => { col[i % N] += q / N; all += q / a.d.length; });
+      o = IMG.map(a, (q, i) => q - col[i % N] + all);
+    }
+    const shown = IMG.toU8(o);
+    const inspect = () => {
+      const [r, c] = pick, size = k ? k.length : v.f === 'median' ? v.size : 3, h = (size - 1) / 2;
+      const win = []; for (let i = -h; i <= h; i++) { const row = []; for (let j = -h; j <= h; j++) row.push(IMG.at(a, r + i, c + j, v.pad)); win.push(row); }
+      let text = '<h3>' + LAB.T('Window at', 'Cửa sổ tại') + ' (' + r + ', ' + c + ')</h3>' + LAB.table(null, win.map(row => row.map(q => q)));
+      const val = o.d[r * N + c];
+      if (k) text += '<h3>' + LAB.T('Kernel', 'Kernel') + '</h3>' + LAB.table(null, k.map(row => row.map(q => q))) + '<p>Σ h·window = <b>' + LAB.fmt(val) + '</b></p>';
+      else if (v.f === 'median') { const s = win.flat().sort((p, q) => p - q); text += '<p>' + LAB.T('Sorted', 'Sắp xếp') + ': ' + s.join(', ') + '<br>' + LAB.T('middle value', 'giá trị giữa') + ' = <b>' + LAB.fmt(val) + '</b></p>'; }
+      else text += '<p>' + LAB.T('Output here', 'Ngõ ra tại đây') + ' = <b>' + LAB.fmt(val) + '</b></p>';
+      text += '<p>' + LAB.T('Stored as uint8 after rounding and clipping', 'Lưu uint8 sau làm tròn và cắt') + ': <b>' + shown.d[r * N + c] + '</b></p>';
+      ui.extra.innerHTML = text;
+    };
+    const onPick = (r, c) => { pick = [r, c]; inspect(); };
+    const mark = gc => { gc.strokeStyle = '#ED1C24'; gc.lineWidth = 0.4; gc.strokeRect(pick[1], pick[0], 1, 1); };
+    ui.image('c', clean); ui.image('a', a, { onPick: (r, c) => { onPick(r, c); ui.refresh(); }, overlay: mark }); ui.image('o', shown, { onPick });
+    ui.image('d', IMG.map(o, (q, i) => q - a.d[i]), { signed: true }); inspect();
+    const ha = IMG.histogram(a), ho = IMG.histogram(shown), idx = ha.map((_, i) => i);
+    ui.plot('h', { xr: [-2, 257], series: [{ x: idx, y: ha, name: ['input', 'vào'], color: '#8a93a8' }, { x: idx, y: ho, name: ['output', 'ra'], color: '#273896' }] });
+    ui.out(LAB.table(null, [[['MSE against clean: input', 'MSE so ảnh sạch: ảnh vào'], IMG.mse(clean, a)], [['MSE against clean: output', 'MSE so ảnh sạch: ảnh ra'], IMG.mse(clean, shown)], ['PSNR (dB)', IMG.psnr(clean, shown)]]) +
+      (v.f === 'sobel' || v.f === 'sharp' ? '<p>' + LAB.T('Edge filters are not denoisers: an MSE against the clean image does not judge them.', 'Lọc biên không phải lọc nhiễu: MSE so với ảnh sạch không dùng để chấm chúng.') + '</p>' : ''));
+    ui.export('filtered_image.csv', ['row', 'col', 'input', 'output'], Array.from(a.d, (q, i) => [Math.floor(i / N), i % N, q, o.d[i].toFixed(6)]));
+  },
+  tasks: [
+    ['Salt and pepper: compare median 3 with mean 3 by MSE and by eye.', 'Nhiễu muối tiêu: so median 3 với trung bình 3 bằng MSE và bằng mắt.', 'The median removes isolated outliers and keeps edges; the mean spreads them into grey blots.', 'Median loại điểm ngoại lai lẻ và giữ mép; trung bình làm chúng loang thành đốm xám.'],
+    ['Stripes: which filter removes them without blurring the scratch?', 'Sọc: bộ lọc nào xoá được mà không làm nhoè vết xước?', 'Subtracting column means works because each stripe is constant along a column; it also removes real column-wise structure.', 'Trừ trung bình cột hiệu quả vì mỗi sọc không đổi dọc theo cột; nó cũng xoá luôn cấu trúc thật theo cột.'],
+    ['Enter the kernel 0 0 0 1 0 0 0 0 0. What happens?', 'Nhập kernel 0 0 0 1 0 0 0 0 0. Chuyện gì xảy ra?', 'Each output takes its left neighbour, so the image moves one pixel to the right (correlation, no flip).', 'Mỗi ngõ ra lấy pixel bên trái nên ảnh dịch sang phải một pixel (tương quan, không lật).']],
+  quiz: [
+    { q: ['A kernel whose coefficients sum to 0 applied to a flat region gives…', 'Kernel có tổng hệ số bằng 0 trên vùng phẳng cho…'], o: [['the same grey', 'giữ nguyên mức xám'], ['255', '255'], ['twice the grey', 'gấp đôi mức xám'], ['0', '0']], c: 3, why: ['Σ h·c = c·Σh = 0: typical of derivative kernels.', 'Σ h·c = c·Σh = 0: đặc trưng của kernel đạo hàm.'] },
+    { q: ['Which of these is not a linear filter?', 'Bộ lọc nào không tuyến tính?'], o: [['mean', 'trung bình'], ['median', 'trung vị'], ['Gaussian', 'Gauss'], ['Laplacian', 'Laplacian']], c: 1, why: ['The median of a sum is not the sum of the medians.', 'Trung vị của tổng không bằng tổng các trung vị.'] }],
+  ref: (() => {
+    const z = IMG.make(3, 3); z.d[4] = 255;
+    const e = IMG.make(3, 3, [0, 0, 100, 0, 0, 100, 0, 0, 100]);
+    return [['3×3 mean at the centre of the 255 test', 'trung bình 3×3 tại tâm (bài 255)', REF.imagefilter.mean, () => IMG.correlate(z, IMG.box(3), 'zero').d[4]], ['3×3 median there', 'median 3×3 tại đó', REF.imagefilter.median, () => IMG.median(z, 3, 'zero').d[4]],
+      ['Gaussian σ = 1 there', 'Gauss σ = 1 tại đó', REF.imagefilter.gauss, () => IMG.gaussian(z, 1, 'zero').d[4]], ['Sobel x on a vertical step', 'Sobel x trên bậc đứng', REF.imagefilter.sobel, () => IMG.correlate(e, IMG.sobelX, 'nearest').d[4]]];
+  })(),
+  python: `import numpy as np
+from scipy import ndimage
+
+z = np.zeros((3, 3)); z[1, 1] = 255
+print(ndimage.correlate(z, np.ones((3, 3))/9, mode="constant")[1, 1])   # 28.333
+print(ndimage.median_filter(z, 3, mode="constant")[1, 1])               # 0
+print(ndimage.gaussian_filter(z, 1.0, mode="constant")[1, 1])
+# mode: "constant" (zero), "nearest", "reflect", "mirror", "wrap"`,
+  limits: [
+    ['Border names follow scipy.ndimage; OpenCV and numpy.pad use other names for the same rules (module M10).', 'Tên kiểu biên theo scipy.ndimage; OpenCV và numpy.pad gọi khác cho cùng quy tắc (mô-đun M10).'],
+    ['The window table shows the input image; the numeric output is in floating point before clipping.', 'Bảng cửa sổ là của ảnh vào; ngõ ra là số thực trước khi cắt ngưỡng.']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>

@@ -1,0 +1,85 @@
+<!doctype html><html lang="vi" data-lang="both"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M08 &middot; Affine transforms, clipping and compression error / Biến đổi affine, cắt ngưỡng và sai số nén &middot; SignalLab</title>
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('ae2019v1:lang')||'null');document.documentElement.setAttribute('data-lang',(l==='en'||l==='vi')?l:'both')}catch(e){}})();</script>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="../shared/lectures.css"><link rel="stylesheet" href="js/lab.css">
+</head><body>
+<main class="wrap" id="app"><noscript>The lab needs JavaScript. / Phần thí nghiệm cần JavaScript.</noscript></main>
+<script src="js/dsp.js"></script><script src="js/img.js"></script><script src="js/ui.js"></script><script src="js/ref.js"></script>
+<script>
+LAB.page({
+  module: 'M08', title: ['Affine transforms, uint8 arithmetic and compression error', 'Biến đổi affine, số học uint8 và sai số nén'],
+  lesson: ['../modules/m08.html', ['Theory: module M08', 'Lý thuyết: mô-đun M08']],
+  intro: ['Three operations on a simulated 128×128 panel. The geometric transform uses inverse mapping about the image centre; compression quantises the 8×8 DCT with one step q (the idea of JPEG, not the JPEG format).',
+    'Ba phép xử lý trên tấm mẫu mô phỏng 128×128. Biến đổi hình học dùng ánh xạ ngược quanh tâm ảnh; phép nén lượng tử DCT 8×8 với một bước q (ý tưởng của JPEG, không phải định dạng JPEG).'],
+  cols: true,
+  predict: [
+    { q: ['uint8: 200 + 100 with wrap-around arithmetic gives…', 'uint8: 200 + 100 với số học quay vòng cho…'], o: ['300', '255', '44', '100'], c: 2, why: ['300 mod 256 = 44, so a bright pixel turns dark. Saturating arithmetic gives 255.', '300 mod 256 = 44 nên pixel sáng hoá tối. Số học bão hoà cho 255.'] },
+    { q: ['The DCT quantisation step q is increased. PSNR…', 'Tăng bước lượng tử DCT q. PSNR sẽ…'], o: [['falls', 'giảm'], ['rises', 'tăng'], ['stays the same', 'không đổi'], ['becomes infinite', 'thành vô cùng']], c: 0, why: ['More coefficients are zeroed or coarsened, so MSE grows.', 'Nhiều hệ số bị đưa về 0 hoặc làm thô hơn nên MSE tăng.'] }],
+  controls: [
+    { id: 'op', type: 'radio', label: ['Operation', 'Phép xử lý'], value: 'affine', options: [['affine', 'affine'], ['add', 'add a constant', 'cộng hằng số'], ['dct', 'DCT compression', 'nén DCT']] },
+    { id: 'rot', type: 'range', label: ['Rotation (degrees, positive is clockwise on screen)', 'Góc quay (độ, dương là thuận chiều kim đồng hồ trên màn hình)'], min: -180, max: 180, value: 20 },
+    { id: 'sc', type: 'range', label: ['Scale', 'Tỉ lệ'], min: 0.3, max: 3, step: 0.1, value: 1 },
+    { id: 'tx', type: 'range', label: ['Shift x (pixels)', 'Dịch x (pixel)'], min: -60, max: 60, value: 0 },
+    { id: 'interp', type: 'radio', label: ['Interpolation', 'Nội suy'], value: 'bilinear', options: [['nearest', 'nearest', 'lân cận gần nhất'], ['bilinear', 'bilinear', 'song tuyến tính']] },
+    { id: 'c', type: 'range', label: ['Constant to add', 'Hằng số cộng'], min: -255, max: 255, value: 100 },
+    { id: 'u8', type: 'radio', label: ['uint8 arithmetic', 'Số học uint8'], value: 'sat', options: [['sat', 'saturate', 'bão hoà'], ['wrap', 'wrap around', 'quay vòng']] },
+    { id: 'q', type: 'range', label: ['DCT quantisation step q', 'Bước lượng tử DCT q'], min: 1, max: 200, value: 20 }],
+  figures: [{ id: 'a', title: ['Original', 'Ảnh gốc'] }, { id: 'o', title: ['Result', 'Kết quả'] }, { id: 'd', title: ['Absolute difference ×3', 'Trị tuyệt đối sai khác ×3'] },
+    { id: 'h', title: ['Histograms', 'Histogram'], x: ['grey level', 'mức xám'] }],
+  run(v, ui) {
+    const a = IMG.plate(128, 7, 4).image;
+    let o, kept = null, info = '';
+    if (v.op === 'affine') {
+      const t = v.rot * Math.PI / 180, M = [[v.sc * Math.cos(t), -v.sc * Math.sin(t)], [v.sc * Math.sin(t), v.sc * Math.cos(t)]], c = 63.5;
+      const shift = [c - M[0][0] * c - M[0][1] * c + v.tx, c - M[1][0] * c - M[1][1] * c];
+      o = IMG.toU8(IMG.affine(a, M, shift, v.interp));
+      info = 'M = [[' + M[0].map(q => LAB.fmt(q, 3)) + '], [' + M[1].map(q => LAB.fmt(q, 3)) + ']], t = [' + shift.map(q => LAB.fmt(q, 2)) + ']';
+    } else if (v.op === 'add') {
+      o = IMG.map(a, q => v.u8 === 'sat' ? Math.max(0, Math.min(255, q + v.c)) : ((q + v.c) % 256 + 256) % 256);
+    } else {
+      const r = IMG.dctQuant(a, v.q); o = IMG.toU8(r.image); kept = r.kept;
+    }
+    const diff = IMG.map(o, (q, i) => Math.min(255, 3 * Math.abs(q - a.d[i])));
+    const show = (r, c) => { ui.extra.innerHTML = LAB.zoom([[['Original', 'Ảnh gốc'], a], [['Result', 'Kết quả'], o]], r, c); };
+    ui.image('a', a, { onPick: show }); ui.image('o', o, { onPick: show }); ui.image('d', diff, { onPick: show }); show(64, 64);
+    const ha = IMG.histogram(a), ho = IMG.histogram(o), idx = ha.map((_, i) => i);
+    ui.plot('h', { xr: [-2, 257], series: [{ x: idx, y: ha, name: ['original', 'gốc'], color: '#8a93a8' }, { x: idx, y: ho, name: ['result', 'kết quả'], color: '#273896' }] });
+    const rows = [['MSE', IMG.mse(a, o)], ['PSNR (dB)', IMG.psnr(a, o)]];
+    if (kept !== null) rows.push([['Non-zero coefficients', 'Hệ số khác 0'], kept + ' / ' + a.d.length]);
+    ui.out(LAB.table(null, rows) + (info ? '<p>' + info + '</p>' : '') +
+      (v.op === 'affine' ? '<p>' + LAB.T('MSE after a geometric transform compares pixels at different places; it measures misalignment as much as loss. Output pixels with no source are 0.', 'MSE sau biến đổi hình học so các pixel ở vị trí khác nhau, nên đo cả độ lệch chứ không chỉ mất mát. Pixel ra không có nguồn được đặt 0.') + '</p>' : ''));
+    ui.export('histograms.csv', ['level', 'original', 'result'], ha.map((q, i) => [i, q, ho[i]]));
+  },
+  tasks: [
+    ['Rotate by 10°, then compare nearest and bilinear on the edge of the scratch.', 'Quay 10° rồi so nội suy gần nhất và song tuyến tính ở mép vết xước.', 'Nearest keeps original grey levels but gives jagged edges; bilinear creates intermediate levels and smooths.', 'Gần nhất giữ nguyên mức xám nhưng mép răng cưa; song tuyến tính tạo mức trung gian và làm mượt.'],
+    ['Find the largest q for which the thin scratch is still clearly visible.', 'Tìm q lớn nhất mà vết xước mảnh vẫn thấy rõ.', 'There is no single answer: judge by eye and by the difference image, and note that PSNR does not tell whether the defect survived.', 'Không có một đáp số: đánh giá bằng mắt và ảnh sai khác, và lưu ý PSNR không cho biết khuyết tật còn hay mất.']],
+  quiz: [
+    { q: ['Why inverse mapping (output → input) for geometric transforms?', 'Vì sao biến đổi hình học dùng ánh xạ ngược (ra → vào)?'], o: [['It avoids inverting a matrix', 'Khỏi phải nghịch đảo ma trận'], ['It is lossless', 'Không mất mát'], ['It keeps the histogram unchanged', 'Giữ nguyên histogram'], ['Every output pixel gets exactly one value', 'Mỗi pixel ra nhận đúng một giá trị']], c: 3, why: ['Forward mapping leaves holes and collisions.', 'Ánh xạ xuôi để lại lỗ trống và chồng nhau.'] },
+    { q: ['PSNR for 8-bit images is…', 'PSNR của ảnh 8 bit là…'], o: ['20 log10(MSE/255)', '10 log10(255²/MSE)', '10 log10(MSE)', '255/MSE'], c: 1, why: ['Peak signal power over mean squared error, in dB.', 'Công suất đỉnh chia sai số bình phương trung bình, tính bằng dB.'] }],
+  ref: (() => {
+    const im = IMG.make(64, 64); im.d.forEach((_, i) => { im.d[i] = (3 * Math.floor(i / 64) + 5 * (i % 64)) % 256; });
+    const o = () => IMG.toU8(IMG.dctQuant(im, 20).image);
+    return [['DCT q = 20 on a test ramp: MSE', 'DCT q = 20 trên ảnh thử: MSE', REF.imageops.mse, () => IMG.mse(im, o())], ['PSNR (dB)', 'PSNR (dB)', REF.imageops.psnr, () => IMG.psnr(im, o())],
+      ['200 + 100 saturated', '200 + 100 bão hoà', REF.imageops.sat, () => Math.min(255, 300)], ['200 + 100 wrapped', '200 + 100 quay vòng', REF.imageops.wrap, () => 300 % 256]];
+  })(),
+  python: `import numpy as np
+from scipy.fft import dctn, idctn
+
+m, n = np.mgrid[0:64, 0:64]
+im = ((3*m + 5*n) % 256).astype(float)
+out = np.empty_like(im)
+for i in range(0, 64, 8):
+    for j in range(0, 64, 8):
+        F = dctn(im[i:i+8, j:j+8] - 128, norm="ortho")
+        out[i:i+8, j:j+8] = idctn(np.floor(F/20 + 0.5 + 1e-9)*20, norm="ortho") + 128
+out = np.clip(np.floor(out + 0.5), 0, 255)
+mse = np.mean((im - out)**2)
+print(mse, 10*np.log10(255**2/mse))
+a = np.array([200], np.uint8); print(a + np.uint8(100))   # 44`,
+  limits: [
+    ['Real JPEG also uses a frequency-dependent table, colour sub-sampling and entropy coding, so file size is not computed here.', 'JPEG thật còn dùng bảng lượng tử theo tần số, lấy mẫu màu thưa và mã hoá entropy, nên ở đây không tính dung lượng tệp.'],
+    ['Affine transforms only; no lens distortion or perspective.', 'Chỉ biến đổi affine; không có méo thấu kính hay phối cảnh.']]
+});
+</script>
+<script src="../shared/lectures.js"></script>
+</body></html>
