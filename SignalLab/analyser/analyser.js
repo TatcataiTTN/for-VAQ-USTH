@@ -6,7 +6,7 @@
   const $ = s => document.querySelector(s);
   LAB.frame();
   const app = $('#app');
-  app.innerHTML = '<p class="muted"><a href="../index.html">SignalLab</a> &rsaquo; Analyser</p><h1>' + T('Analyser', 'Phân tích dữ liệu') + '</h1>' +
+  app.innerHTML = '<p class="muted"><a href="../index.html">SignalLab</a> &rsaquo; Analyser</p><h1>' + T('Analyser', 'Phân tích dữ liệu') + '</h1>' + '<p class="xlinks"><a href="exam.html">' + T('Exam blueprint and weak topics', 'Ma trận đề và chủ đề yếu') + '</a></p>' +
     P(['Your numbers and files are read by this page only. Nothing is uploaded and nothing is stored: the page is configured to block network connections from scripts.',
       'Số liệu và tệp của bạn chỉ được trang này đọc. Không gửi đi đâu và không lưu lại: trang được cấu hình để chặn mọi kết nối mạng từ mã lệnh.']) +
     '<div class="tabs" role="tablist"><button type="button" class="btn" role="tab" id="tab-s" aria-selected="true">' + T('Signal', 'Tín hiệu') + '</button><button type="button" class="btn alt" role="tab" id="tab-i" aria-selected="false">' + T('Image', 'Ảnh') + '</button></div>' +
